@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бенчмарки бинарного дерева</title>
+<style>
+body { font: 16px system-ui,sans-serif; max-width: 75rem; margin: 3rem auto; padding: 0 1rem; background: #f6f5f1; color: #1f2933; }
+h1 { margin-bottom: .3em } p { line-height: 1.5 } select { font: inherit; padding: .4rem } table { border-collapse: collapse; width: 100%; background: white } th,td { text-align: left; padding: .7rem; border-bottom: 1px solid #ddd } td { font-variant-numeric: tabular-nums } svg { width: 100%; background: white; margin: 1rem 0 } .axis { stroke: #9ca3af } .line { stroke: #087f8c; stroke-width: 3; fill: none } .point { fill: #087f8c }
+</style></head><body>
+<h1>Бенчмарки бинарного дерева</h1><p>Медиана, минимум и максимум времени на серию операций в миллисекундах.</p>
+<label>Операция <select id="operation"></select></label>
+<svg id="chart" viewBox="0 0 800 300" role="img" aria-label="Время от числа узлов"></svg>
+<table><thead><tr><th>Операция</th><th>Узлов</th><th>Медиана, мс</th><th>Минимум, мс</th><th>Максимум, мс</th></tr></thead><tbody>
+<!-- RESULTS -->
+</tbody></table>
+<script>
+const rows = [...document.querySelectorAll('tbody tr')];
+const select = document.querySelector('#operation');
+const svg = document.querySelector('#chart');
+for (const name of new Set(rows.map(row => row.dataset.operation))) select.add(new Option(name));
+function draw() {
+ const visible = rows.filter(row => row.dataset.operation === select.value);
+ for (const row of rows) row.hidden = !visible.includes(row);
+ const points = visible.map(row => [Number(row.dataset.count), Number(row.dataset.median)]).sort((a,b) => a[0]-b[0]);
+ const maxX = Math.max(...points.map(p => p[0]), 1), maxY = Math.max(...points.map(p => p[1]), 0.000001);
+ const x = n => 65 + 700 * n / maxX, y = n => 250 - 220 * n / maxY;
+ svg.innerHTML = `<path class="axis" d="M65 20V250H770"/><text x="65" y="18">мс</text><text x="700" y="285">узлы</text><polyline class="line" points="${points.map(p => `${x(p[0])},${y(p[1])}`).join(' ')}"/>` + points.map(p => `<circle class="point" cx="${x(p[0])}" cy="${y(p[1])}" r="4"><title>${p[0]} узлов, ${p[1]} мс</title></circle>`).join('');
+}
+select.onchange = draw; draw();
+</script></body></html>
