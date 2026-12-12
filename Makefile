@@ -20,7 +20,7 @@ run: program
 	./program
 
 tests: configure
-	cmake --build $(BUILD_DIR) --target lab1_tests lab1_tree_operations_tests
+	cmake --build $(BUILD_DIR) --target lab1_tests
 	ctest --test-dir $(BUILD_DIR) --output-on-failure
 	cp $(BUILD_DIR)/tests_runner tests_runner
 

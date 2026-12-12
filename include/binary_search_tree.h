@@ -1,9 +1,9 @@
 #pragma once
 
+#include "linked_list.h"
+
 #include <cstddef>
 #include <memory>
-#include <string>
-#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -26,6 +26,7 @@ template <class K, class V = void> class BinarySearchTree {
         Entry data;
         std::unique_ptr<Node> left;
         std::unique_ptr<Node> right;
+        int height = 1;
     };
 
     std::unique_ptr<Node> root_;
@@ -35,8 +36,14 @@ template <class K, class V = void> class BinarySearchTree {
     Node* find_node(const K& key) const;
     Node& node_at(const K& key) const;
 
-    template <class Visitor>
-    void visit_preorder(Visitor visit, bool include_empty = false) const;
+    // Хелперы для балансировки
+    static int height_of(const std::unique_ptr<Node>& node);
+    static void update_height(Node& node);
+    static int balance_factor(const Node& node);
+    static void rotate_left(std::unique_ptr<Node>& node);
+    static void rotate_right(std::unique_ptr<Node>& node);
+    static void rebalance(std::unique_ptr<Node>& node);
+    static void rebalance_path(LinkedList<std::unique_ptr<Node>*>& path);
 
   public:
     BinarySearchTree() = default;
@@ -52,8 +59,8 @@ template <class K, class V = void> class BinarySearchTree {
     ~BinarySearchTree();
 
     bool insert(const Entry& entry);
+    bool delete_node(const K& key);
     bool contains(const K& key) const;
-    bool erase(const K& key);
     const Entry& find(const K& key) const;
 
     template <class Mapped = V>
@@ -61,21 +68,20 @@ template <class K, class V = void> class BinarySearchTree {
     find_value(const K& key);
 
     std::size_t get_size() const noexcept;
+    int get_height() const noexcept;
+
+    // Вызывает visit(запись, глубина) в порядке КЛП. Глубина корня равна 0.
+    template <class Visitor>
+    void visit_preorder(Visitor visit) const;
+
+    template <class Mapper>
+    BinarySearchTree map(Mapper mapper) const;
 
     template <class Reducer, class Accumulator>
     Accumulator reduce(Reducer reduce_value, Accumulator accumulator) const;
 
     template <class Predicate>
     BinarySearchTree where(Predicate predicate) const;
-
-    template <class Mapper>
-    BinarySearchTree map(Mapper mapper) const;
-
-    template <class Encoder>
-    std::string to_string(Encoder encode) const;
-
-    template <class Decoder>
-    static BinarySearchTree from_string(std::string_view input, Decoder decode);
 };
 
 #include "detail/binary_search_tree.tpp"

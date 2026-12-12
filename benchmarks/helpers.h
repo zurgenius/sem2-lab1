@@ -1,7 +1,8 @@
 #pragma once
 
+#include "timing.h"
+
 #include <algorithm>
-#include <chrono>
 #include <string>
 #include <vector>
 
@@ -22,9 +23,3 @@ template <class Action> Measurement measure(const char* operation, int count, in
     return {operation, count, samples[samples.size() / 2], samples.front(), samples.back()};
 }
 
-template <class Action> double elapsed(Action action) {
-    auto start = std::chrono::steady_clock::now();
-    action();
-    auto end = std::chrono::steady_clock::now();
-    return std::chrono::duration<double, std::milli>(end - start).count();
-}

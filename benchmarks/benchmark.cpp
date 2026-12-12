@@ -1,6 +1,5 @@
 #include "binary_search_tree.h"
 #include "helpers.h"
-#include "utils.h"
 
 #include <fstream>
 #include <iomanip>
@@ -15,8 +14,6 @@
 namespace {
 volatile std::size_t observed = 0;
 
-std::string encode(int value) { return std::to_string(value); }
-
 void fill(BinarySearchTree<int>& tree, const std::vector<int>& keys) {
     for (int key : keys) tree.insert(key);
 }
@@ -30,7 +27,6 @@ std::vector<Measurement> run_benchmarks(const std::vector<int>& sizes, int repea
         std::shuffle(keys.begin(), keys.end(), random);
         BinarySearchTree<int> source;
         fill(source, keys);
-        const std::string text = source.to_string(encode);
 
         results.push_back(measure("Вставка", count, repeats, [&] {
             BinarySearchTree<int> tree;
@@ -42,7 +38,7 @@ std::vector<Measurement> run_benchmarks(const std::vector<int>& sizes, int repea
         results.push_back(measure("Удаление", count, repeats, [&] {
             BinarySearchTree<int> tree;
             fill(tree, keys);
-            return elapsed([&] { for (int key : keys) tree.erase(key); observed = tree.get_size(); });
+            return elapsed([&] { for (int key : keys) tree.delete_node(key); observed = tree.get_size(); });
         }));
         results.push_back(measure("Свёртка reduce", count, repeats, [&] {
             return elapsed([&] { observed = source.reduce([](int value, std::size_t sum) { return sum + value; }, std::size_t{0}); });
@@ -52,12 +48,6 @@ std::vector<Measurement> run_benchmarks(const std::vector<int>& sizes, int repea
         }));
         results.push_back(measure("Фильтрация where", count, repeats, [&] {
             return elapsed([&] { auto result = source.where([](int value) { return value % 2 == 0; }); observed = result.get_size(); });
-        }));
-        results.push_back(measure("Запись в строку", count, repeats, [&] {
-            return elapsed([&] { auto output = source.to_string(encode); observed = output.size(); });
-        }));
-        results.push_back(measure("Чтение из строки", count, repeats, [&] {
-            return elapsed([&] { auto result = BinarySearchTree<int>::from_string(text, parse_integer<int>); observed = result.get_size(); });
         }));
     }
     return results;

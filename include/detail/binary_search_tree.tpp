@@ -1,11 +1,9 @@
 #include "binary_search_tree.h"
-#include "linked_list.h"
 
-#include <charconv>
-#include <functional>
 #include <stdexcept>
-#include <system_error>
 #include <utility>
+
+// Деструктор
 
 template <class K, class V>
 BinarySearchTree<K, V>::~BinarySearchTree() {
@@ -23,42 +21,74 @@ BinarySearchTree<K, V>::~BinarySearchTree() {
     }
 }
 
-template <class K, class V>
-const K& BinarySearchTree<K, V>::key_of(const Entry& entry) {
-    if constexpr (std::is_void_v<V>) {
-        return entry;
-    } else {
-        return entry.key;
-    }
-}
+// Основные операции дерева
 
 template <class K, class V>
 bool BinarySearchTree<K, V>::insert(const Entry& entry) {
-    if (!root_) {
-        root_ = std::make_unique<Node>(entry);
-        ++size_;
-        return true;
-    }
-
+    LinkedList<std::unique_ptr<Node>*> path;
+    auto* link = &root_;
     const K& key = key_of(entry);
-    Node* current = root_.get();
 
-    while (true) {
-        const K& current_key = key_of(current->data);
+    while (*link) {
+        const K& current_key = key_of((*link)->data);
         const bool go_left = key < current_key;
         if (!go_left && !(current_key < key)) {
             return false;
         }
+        path.prepend(link);
+        link = go_left ? &(*link)->left : &(*link)->right;
+    }
 
-        auto& child = go_left ? current->left : current->right;
-        if (!child) {
-            child = std::make_unique<Node>(entry);
-            ++size_;
-            return true;
+    *link = std::make_unique<Node>(entry);
+    rebalance_path(path);
+    ++size_;
+    return true;
+}
+
+template <class K, class V>
+bool BinarySearchTree<K, V>::delete_node(const K& key) {
+    LinkedList<std::unique_ptr<Node>*> path;
+    auto* link = &root_;
+
+    while (*link) {
+        const K& current_key = key_of((*link)->data);
+        const bool go_left = key < current_key;
+        if (!go_left && !(current_key < key)) {
+            break;
+        }
+        path.prepend(link);
+        link = go_left ? &(*link)->left : &(*link)->right;
+    }
+    if (!*link) {
+        return false;
+    }
+
+    if ((*link)->left && (*link)->right) {
+        LinkedList<std::unique_ptr<Node>*> successor_path;
+        auto* successor_link = &(*link)->right;
+        while ((*successor_link)->left) {
+            successor_path.prepend(successor_link);
+            successor_link = &(*successor_link)->left;
         }
 
-        current = child.get();
+        auto successor = std::move(*successor_link);
+        *successor_link = std::move(successor->right);
+        // Сначала восстанавливаем баланс там, откуда забрали преемника.
+        rebalance_path(successor_path);
+
+        auto removed = std::move(*link);
+        successor->left = std::move(removed->left);
+        successor->right = std::move(removed->right);
+        *link = std::move(successor);
+        rebalance(*link);
+    } else {
+        auto removed = std::move(*link);
+        *link = removed->left ? std::move(removed->left) : std::move(removed->right);
     }
+
+    rebalance_path(path);
+    --size_;
+    return true;
 }
 
 template <class K, class V>
@@ -79,6 +109,15 @@ typename BinarySearchTree<K, V>::Node* BinarySearchTree<K, V>::find_node(const K
 }
 
 template <class K, class V>
+const K& BinarySearchTree<K, V>::key_of(const Entry& entry) {
+    if constexpr (std::is_void_v<V>) {
+        return entry;
+    } else {
+        return entry.key;
+    }
+}
+
+template <class K, class V>
 typename BinarySearchTree<K, V>::Node& BinarySearchTree<K, V>::node_at(const K& key) const {
     auto* node = find_node(key);
     if (!node) {
@@ -95,7 +134,7 @@ bool BinarySearchTree<K, V>::contains(const K& key) const {
 template <class K, class V>
 const TreeEntry<K, V>& BinarySearchTree<K, V>::find(const K& key) const {
     return node_at(key).data;
-} 
+}
 
 template <class K, class V>
 template <class Mapped>
@@ -105,204 +144,135 @@ BinarySearchTree<K, V>::find_value(const K& key) {
 }
 
 template <class K, class V>
-bool BinarySearchTree<K, V>::erase(const K& key) {
-    Node* parent = nullptr;
-    Node* tmp = root_.get();
-
-    // 1. доходим до искомого узла
-    while (tmp) {
-        const K& current_key = key_of(tmp->data);
-        if (key < current_key) {
-            parent = tmp;
-            tmp = tmp->left.get();
-        } else if (current_key < key) {
-            parent = tmp;
-            tmp = tmp->right.get();
-        } else {
-            break;
-        }
-    }
-
-    if (!tmp) {
-        return false;
-    }
-
-
-    const bool is_left_child = parent && parent->left.get() == tmp;
-    auto& owner = parent ? (is_left_child ? parent->left : parent->right) : root_;
-    auto removed = std::move(owner);
-
-    // 2. на место удаленного узла переставляем детей (в худш. случае самого левого ребенка правого поддерева)
-    if (!removed->left) {
-        owner = std::move(removed->right);
-    } else if (!removed->right) {
-        owner = std::move(removed->left);
-    } else {
-        Node* successor_parent = removed.get();
-        Node* successor_node = removed->right.get();
-
-        while (successor_node->left) {
-            successor_parent = successor_node;
-            successor_node = successor_node->left.get();
-        }
-
-        auto& successor_owner = successor_parent == removed.get()
-            ? removed->right
-            : successor_parent->left;
-
-        auto successor = std::move(successor_owner);
-        successor_owner = std::move(successor->right);
-        successor->left = std::move(removed->left);
-        successor->right = std::move(removed->right);
-        owner = std::move(successor);
-    }
-
-    --size_;
-    return true;
-}
-
-template <class K, class V>
 std::size_t BinarySearchTree<K, V>::get_size() const noexcept {
     return size_;
 }
 
 template <class K, class V>
+int BinarySearchTree<K, V>::get_height() const noexcept {
+    return height_of(root_);
+}
+
+template <class K, class V>
 template <class Visitor>
-void BinarySearchTree<K, V>::visit_preorder(Visitor visit, bool include_empty) const {
-    if (!root_ && !include_empty) {
+void BinarySearchTree<K, V>::visit_preorder(Visitor visit) const {
+    if (!root_) {
         return;
     }
 
-    LinkedList<const Node*> pending;
-    pending.prepend(root_.get());
+    struct VisitNode {
+        const Node* node;
+        int depth;
+    };
+    LinkedList<VisitNode> pending;
+    pending.prepend({root_.get(), 0});
 
     while (pending.get_length() > 0) {
-        const Node* node = pending.get_first();
+        const auto current = pending.get_first();
         pending.pop_front();
 
-        visit(node);
-        if (!node) {
-            continue;
+        visit(current.node->data, current.depth);
+        if (current.node->right) {
+            pending.prepend({current.node->right.get(), current.depth + 1});
         }
-        if (include_empty || node->right) {
-            pending.prepend(node->right.get());
-        }
-        if (include_empty || node->left) {
-            pending.prepend(node->left.get());
+        if (current.node->left) {
+            pending.prepend({current.node->left.get(), current.depth + 1});
         }
     }
 }
 
+// Функции высшего порядка
+
 template <class K, class V>
-template <class Reducer, class Accumulator>
-Accumulator BinarySearchTree<K, V>::reduce(Reducer reduce_value, Accumulator accumulator) const {
-    visit_preorder([&](const Node* node) {
-        accumulator = reduce_value(node->data, accumulator);
-    });
-    return accumulator;
+template <class Mapper>
+BinarySearchTree<K, V> BinarySearchTree<K, V>::map(Mapper mapper) const {
+    BinarySearchTree result;
+    visit_preorder([&](const Entry& entry, int) { result.insert(mapper(entry)); });
+    return result;
 }
 
 template <class K, class V>
 template <class Predicate>
 BinarySearchTree<K, V> BinarySearchTree<K, V>::where(Predicate predicate) const {
     BinarySearchTree result;
-    visit_preorder([&](const Node* node) {
-        if (predicate(node->data)) {
-            result.insert(node->data);
+    visit_preorder([&](const Entry& entry, int) {
+        if (predicate(entry)) {
+            result.insert(entry);
         }
     });
     return result;
 }
 
 template <class K, class V>
-template <class Mapper>
-BinarySearchTree<K, V> BinarySearchTree<K, V>::map(Mapper mapper) const {
-    BinarySearchTree result;
-    visit_preorder([&](const Node* node) { result.insert(mapper(node->data)); });
-    return result;
+template <class Reducer, class Accumulator>
+Accumulator BinarySearchTree<K, V>::reduce(Reducer reduce_value, Accumulator accumulator) const {
+    visit_preorder([&](const Entry& entry, int) {
+        accumulator = reduce_value(entry, accumulator);
+    });
+    return accumulator;
+}
+
+// Хелперы для балансировки
+
+template <class K, class V>
+int BinarySearchTree<K, V>::height_of(const std::unique_ptr<Node>& node) {
+    return node ? node->height : 0;
 }
 
 template <class K, class V>
-template <class Encoder>
-std::string BinarySearchTree<K, V>::to_string(Encoder encode) const {
-    std::string result;
-    visit_preorder(
-        [&](const Node* node) {
-            if (!node) {
-                result += '#';
-                return;
-            }
-            const std::string value(encode(node->data));
-            result += std::to_string(value.size());
-            result += ':';
-            result += value;
-        },
-        true);
-    return result;
+void BinarySearchTree<K, V>::update_height(Node& node) {
+    const int left_height = height_of(node.left);
+    const int right_height = height_of(node.right);
+    node.height = 1 + (left_height > right_height ? left_height : right_height);
 }
 
 template <class K, class V>
-template <class Decoder>
-BinarySearchTree<K, V> BinarySearchTree<K, V>::from_string(std::string_view input, Decoder decode) {
-    const auto read_node = [&]() -> std::unique_ptr<Node> {
-        if (input.empty()) {
-            throw std::invalid_argument("Incomplete tree");
-        }
-        if (input.front() == '#') {
-            input.remove_prefix(1);
-            return nullptr;
-        }
+int BinarySearchTree<K, V>::balance_factor(const Node& node) {
+    return height_of(node.left) - height_of(node.right);
+}
 
-        std::size_t length = 0;
-        const char* end = input.data() + input.size();
-        const auto [separator, error] = std::from_chars(input.data(), end, length);
-        if (error != std::errc{} || separator == end || *separator != ':') {
-            throw std::invalid_argument("Invalid value length");
-        }
+template <class K, class V>
+void BinarySearchTree<K, V>::rotate_left(std::unique_ptr<Node>& node) {
+    auto right = std::move(node->right);
+    node->right = std::move(right->left);
+    update_height(*node);
+    right->left = std::move(node);
+    update_height(*right);
+    node = std::move(right);
+}
 
-        input.remove_prefix(static_cast<std::size_t>(separator - input.data()) + 1);
-        if (length > input.size()) {
-            throw std::invalid_argument("Invalid value length");
-        }
-        const auto payload = input.substr(0, length);
-        input.remove_prefix(length);
-        return std::make_unique<Node>(decode(payload));
-    };
+template <class K, class V>
+void BinarySearchTree<K, V>::rotate_right(std::unique_ptr<Node>& node) {
+    auto left = std::move(node->left);
+    node->left = std::move(left->right);
+    update_height(*node);
+    left->right = std::move(node);
+    update_height(*left);
+    node = std::move(left);
+}
 
-    BinarySearchTree result;
-    LinkedList<std::reference_wrapper<std::unique_ptr<Node>>> pending;
-    pending.prepend(std::ref(result.root_));
-
-    while (pending.get_length() > 0) {
-        auto& destination = pending.get_first().get();
-        pending.pop_front();
-        destination = read_node();
-        if (destination) {
-            ++result.size_;
-            pending.prepend(std::ref(destination->right));
-            pending.prepend(std::ref(destination->left));
+template <class K, class V>
+void BinarySearchTree<K, V>::rebalance(std::unique_ptr<Node>& node) {
+    update_height(*node);
+    const int balance = balance_factor(*node);
+    if (balance > 1) {
+        if (balance_factor(*node->left) < 0) {
+            rotate_left(node->left);
         }
+        rotate_right(node);
+    } else if (balance < -1) {
+        if (balance_factor(*node->right) > 0) {
+            rotate_right(node->right);
+        }
+        rotate_left(node);
     }
+}
 
-    if (!input.empty()) {
-        throw std::invalid_argument("Unexpected data after the tree");
+template <class K, class V>
+void BinarySearchTree<K, V>::rebalance_path(LinkedList<std::unique_ptr<Node>*>& path) {
+    while (path.get_length() > 0) {
+        auto* link = path.get_first();
+        path.pop_front();
+        rebalance(*link);
     }
-
-    LinkedList<const Node*> ancestors;
-    const Node* current = result.root_.get();
-    const Node* previous = nullptr;
-    while (current || ancestors.get_length() > 0) {
-        while (current) {
-            ancestors.prepend(current);
-            current = current->left.get();
-        }
-        current = ancestors.get_first();
-        ancestors.pop_front();
-        if (previous && !(key_of(previous->data) < key_of(current->data))) {
-            throw std::invalid_argument("Tree keys are not strictly ordered");
-        }
-        previous = current;
-        current = current->right.get();
-    }
-    return result;
 }

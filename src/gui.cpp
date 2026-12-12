@@ -1,5 +1,4 @@
 #include "binary_search_tree.h"
-#include "utils.h"
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
@@ -8,42 +7,30 @@
 #include <GLFW/glfw3.h>
 
 #include <algorithm>
-#include <charconv>
-#include <cstdio>
-#include <cstring>
 #include <fstream>
 #include <limits>
 #include <memory>
 #include <random>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <vector>
+
+void draw_student_search();
 
 namespace {
 struct VisualNode { int value; int parent; int depth; int column; };
-struct Slot { int parent; int depth; bool left; };
 
-std::string encode(int value) { return std::to_string(value); }
-
-std::vector<VisualNode> visual_nodes(std::string_view input) {
+std::vector<VisualNode> visual_nodes(const BinarySearchTree<int>& tree) {
     std::vector<VisualNode> nodes;
-    std::vector<Slot> pending{{-1, 0, false}};
-    while (!pending.empty()) {
-        Slot slot = pending.back();
-        pending.pop_back();
-        if (input.front() == '#') { input.remove_prefix(1); continue; }
-        auto colon = input.find(':');
-        int length = parse_integer<int>(input.substr(0, colon));
-        input.remove_prefix(colon + 1);
-        int value = parse_integer<int>(input.substr(0, length));
-        input.remove_prefix(length);
-        int index = static_cast<int>(nodes.size());
-        nodes.push_back({value, slot.parent, slot.depth, 0});
-        pending.push_back({index, slot.depth + 1, false});
-        pending.push_back({index, slot.depth + 1, true});
-    }
-    // KLP записывает левого ребёнка перед правым; сортировка по ключу даёт позиции ЛКП.
+    nodes.reserve(tree.get_size());
+    tree.visit_preorder([&](int value, int depth) {
+        int parent = static_cast<int>(nodes.size()) - 1;
+        while (parent >= 0 && nodes[parent].depth >= depth) {
+            parent = nodes[parent].parent;
+        }
+        nodes.push_back({value, parent, depth, 0});
+    });
+    // Сортировка по ключу даёт горизонтальные позиции в порядке ЛКП.
     std::vector<int> indices(nodes.size());
     for (std::size_t i = 0; i < nodes.size(); ++i) indices[i] = static_cast<int>(i);
     std::sort(indices.begin(), indices.end(), [&](int a, int b) { return nodes[a].value < nodes[b].value; });
@@ -61,7 +48,6 @@ struct App {
     int seed = 42;
     int map_mode = 0;
     int where_mode = 0;
-    char text[65536] = "";
     std::string status;
     bool show_result = false;
 
@@ -69,13 +55,7 @@ struct App {
         try {
             action();
         } catch (const std::exception& error) {
-            const std::string_view message = error.what();
-            if (message == "Invalid number") status = "Некорректное число";
-            else if (message == "Incomplete tree") status = "Строка дерева обрезана";
-            else if (message == "Invalid value length") status = "Некорректная длина значения";
-            else if (message == "Unexpected data after the tree") status = "Лишние данные после дерева";
-            else if (message == "Tree keys are not strictly ordered") status = "Ключи дерева нарушают порядок или повторяются";
-            else status = error.what();
+            status = error.what();
         }
     }
 
@@ -83,7 +63,7 @@ struct App {
         auto n = shown.get_size();
         if (n == 0) { ImGui::TextUnformatted("Дерево пусто"); return; }
         if (n > 1000) { ImGui::TextUnformatted("Слишком много узлов для отрисовки (предел 1000)"); return; }
-        auto nodes = visual_nodes(shown.to_string(encode));
+        auto nodes = visual_nodes(shown);
         int max_depth = 0;
         for (const auto& node : nodes) max_depth = std::max(max_depth, node.depth);
         const float step_x = 68.0f, step_y = 70.0f, radius = 20.0f;
@@ -106,18 +86,15 @@ struct App {
         ImGui::EndChild();
     }
 
-    void draw() {
-        ImGui::SetNextWindowPos(ImVec2(0, 0));
-        ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
-        ImGui::Begin("Бинарное дерево поиска", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
+    void draw_tree_tab() {
         ImGui::BeginChild("controls", ImVec2(340, 0), true);
-        ImGui::TextUnformatted("Бинарное дерево поиска");
+        ImGui::TextUnformatted("AVL-дерево");
         ImGui::InputInt("Ключ", &key);
         if (ImGui::Button("Добавить")) status = tree->insert(key) ? "Добавлено" : "Ключ уже существует";
         ImGui::SameLine();
         if (ImGui::Button("Найти")) status = tree->contains(key) ? "Найдено" : "Не найдено";
         ImGui::SameLine();
-        if (ImGui::Button("Удалить")) status = tree->erase(key) ? "Удалено" : "Не найдено";
+        if (ImGui::Button("Удалить")) status = tree->delete_node(key) ? "Удалено" : "Не найдено";
         if (ImGui::Button("Очистить")) { tree = std::make_unique<BinarySearchTree<int>>(); status = "Дерево очищено"; }
         ImGui::Separator();
         ImGui::InputInt("Количество", &count);
@@ -153,16 +130,6 @@ struct App {
             status = "Сумма: " + std::to_string(sum);
         });
         ImGui::Separator();
-        if (ImGui::Button("Сохранить в строку")) run([&] {
-            auto serialized = tree->to_string(encode);
-            if (serialized.size() >= sizeof(text)) throw std::length_error("Строка дерева превышает размер буфера");
-            std::memcpy(text, serialized.c_str(), serialized.size() + 1); status = "Сохранено в строку";
-        });
-        if (ImGui::Button("Загрузить из строки")) run([&] {
-            auto loaded = BinarySearchTree<int>::from_string(text, parse_integer<int>);
-            tree = std::make_unique<BinarySearchTree<int>>(std::move(loaded)); status = "Дерево загружено";
-        });
-        ImGui::InputTextMultiline("##serialized", text, sizeof(text), ImVec2(-1, 85));
         ImGui::TextWrapped("%s", status.c_str());
         ImGui::EndChild();
         ImGui::SameLine();
@@ -175,9 +142,26 @@ struct App {
             if (ImGui::Button("Сделать основным")) { tree = std::move(result); show_result = false; }
         }
         const BinarySearchTree<int>& shown = show_result && result ? *result : *tree;
-        ImGui::Text("Узлов: %zu", shown.get_size());
+        ImGui::Text("Узлов: %zu, высота: %d", shown.get_size(), shown.get_height());
         draw_tree(shown);
         ImGui::EndChild();
+    }
+
+    void draw() {
+        ImGui::SetNextWindowPos(ImVec2(0, 0));
+        ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
+        ImGui::Begin("Лабораторные работы", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
+        if (ImGui::BeginTabBar("lab_tabs")) {
+            if (ImGui::BeginTabItem("AVL-дерево")) {
+                draw_tree_tab();
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Индекс")) {
+                draw_student_search();
+                ImGui::EndTabItem();
+            }
+            ImGui::EndTabBar();
+        }
         ImGui::End();
     }
 };
@@ -191,7 +175,7 @@ int run_gui() {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
-    GLFWwindow* window = glfwCreateWindow(1280, 800, "Бинарное дерево поиска", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(1280, 800, "AVL-дерево и индекс", nullptr, nullptr);
     if (!window) { glfwTerminate(); return 1; }
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
