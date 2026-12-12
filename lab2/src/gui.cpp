@@ -164,7 +164,7 @@ struct StudentSearchPanel {
 };
 }
 
-void draw_student_search() {
+void draw_lab2() {
     static StudentSearchPanel panel;
     panel.draw();
 }
