@@ -1,13 +1,13 @@
-#include "binary_search_tree.h"
+#include "avl_tree.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
 #include <vector>
 
-TEST(BinarySearchTreeHigherOrderFunctions, MapReturnsEmptyTreeForEmptyInput) {
+TEST(AVLTreeHigherOrderFunctions, MapReturnsEmptyTreeForEmptyInput) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
 
     //act
     const auto result = tree.map([](int key) { return key * 2; });
@@ -16,9 +16,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, MapReturnsEmptyTreeForEmptyInput) {
     EXPECT_EQ(result.get_size(), 0U);
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, MapTransformsOnlyKey) {
+TEST(AVLTreeHigherOrderFunctions, MapTransformsOnlyKey) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(7);
 
     //act
@@ -29,9 +29,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, MapTransformsOnlyKey) {
     EXPECT_FALSE(result.contains(7));
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, MapReordersTransformedKeys) {
+TEST(AVLTreeHigherOrderFunctions, MapReordersTransformedKeys) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {2, 1, 3}) tree.insert(key);
 
     //act
@@ -44,9 +44,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, MapReordersTransformedKeys) {
     EXPECT_TRUE(result.contains(-3));
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, MapMergesEquivalentKeys) {
+TEST(AVLTreeHigherOrderFunctions, MapMergesEquivalentKeys) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {2, 1, 3}) tree.insert(key);
 
     //act
@@ -57,9 +57,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, MapMergesEquivalentKeys) {
     EXPECT_TRUE(result.contains(9));
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, MapTransformsDictionaryEntry) {
+TEST(AVLTreeHigherOrderFunctions, MapTransformsDictionaryEntry) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({2, "A"});
 
     //act
@@ -72,9 +72,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, MapTransformsDictionaryEntry) {
     EXPECT_EQ(result.find(3).value, "A!");
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, MapKeepsFirstDictionaryValueOnCollision) {
+TEST(AVLTreeHigherOrderFunctions, MapKeepsFirstDictionaryValueOnCollision) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({2, "A"});
     tree.insert({1, "B"});
 
@@ -88,9 +88,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, MapKeepsFirstDictionaryValueOnCollisi
     EXPECT_EQ(result.find(1).value, "A");
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, MapBuildsBalancedTree) {
+TEST(AVLTreeHigherOrderFunctions, MapBuildsBalancedTree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {2, 1, 3}) tree.insert(key);
 
     //act
@@ -100,9 +100,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, MapBuildsBalancedTree) {
     EXPECT_EQ(result.get_height(), 2);
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, MapLeavesInputValuesIntact) {
+TEST(AVLTreeHigherOrderFunctions, MapLeavesInputValuesIntact) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({2, "A"});
 
     //act
@@ -115,9 +115,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, MapLeavesInputValuesIntact) {
     EXPECT_EQ(result.find(2).value, "A!");
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, WhereReturnsEmptyTreeForEmptyInput) {
+TEST(AVLTreeHigherOrderFunctions, WhereReturnsEmptyTreeForEmptyInput) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
 
     //act
     const auto result = tree.where([](int) { return true; });
@@ -126,9 +126,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, WhereReturnsEmptyTreeForEmptyInput) {
     EXPECT_EQ(result.get_size(), 0U);
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, WhereKeepsSingleMatchingNode) {
+TEST(AVLTreeHigherOrderFunctions, WhereKeepsSingleMatchingNode) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
 
     //act
@@ -139,9 +139,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, WhereKeepsSingleMatchingNode) {
     EXPECT_TRUE(result.contains(8));
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, WhereReturnsEmptyTreeWhenNothingMatches) {
+TEST(AVLTreeHigherOrderFunctions, WhereReturnsEmptyTreeWhenNothingMatches) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {3, 1, 5}) tree.insert(key);
 
     //act
@@ -151,9 +151,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, WhereReturnsEmptyTreeWhenNothingMatch
     EXPECT_EQ(result.get_size(), 0U);
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, WhereKeepsAllNodesWhenAllMatch) {
+TEST(AVLTreeHigherOrderFunctions, WhereKeepsAllNodesWhenAllMatch) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {2, 1, 3}) tree.insert(key);
 
     //act
@@ -166,9 +166,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, WhereKeepsAllNodesWhenAllMatch) {
     EXPECT_TRUE(result.contains(3));
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, WhereVisitsBothBranchesOfRejectedRoot) {
+TEST(AVLTreeHigherOrderFunctions, WhereVisitsBothBranchesOfRejectedRoot) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {3, 2, 4, 5}) tree.insert(key);
 
     //act
@@ -181,9 +181,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, WhereVisitsBothBranchesOfRejectedRoot
     EXPECT_FALSE(result.contains(3));
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, WhereBuildsBalancedTree) {
+TEST(AVLTreeHigherOrderFunctions, WhereBuildsBalancedTree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {4, 2, 6, 1, 3, 5, 7}) tree.insert(key);
 
     //act
@@ -193,9 +193,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, WhereBuildsBalancedTree) {
     EXPECT_EQ(result.get_height(), 2);
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, WhereUsesDictionaryValueInPredicate) {
+TEST(AVLTreeHigherOrderFunctions, WhereUsesDictionaryValueInPredicate) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({2, "A"});
     tree.insert({1, "B"});
 
@@ -207,9 +207,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, WhereUsesDictionaryValueInPredicate) 
     EXPECT_EQ(result.find(1).value, "B");
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, WhereLeavesRejectedKeyInInput) {
+TEST(AVLTreeHigherOrderFunctions, WhereLeavesRejectedKeyInInput) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {2, 1, 3}) tree.insert(key);
 
     //act
@@ -220,9 +220,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, WhereLeavesRejectedKeyInInput) {
     EXPECT_FALSE(result.contains(1));
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, ReduceReturnsInitialValueForEmptyTree) {
+TEST(AVLTreeHigherOrderFunctions, ReduceReturnsInitialValueForEmptyTree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
 
     //act
     const int result = tree.reduce([](int key, int sum) { return key + sum; }, 7);
@@ -231,9 +231,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, ReduceReturnsInitialValueForEmptyTree
     EXPECT_EQ(result, 7);
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, ReduceAccumulatesOnlyKeyWithInitialValue) {
+TEST(AVLTreeHigherOrderFunctions, ReduceAccumulatesOnlyKeyWithInitialValue) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
 
     //act
@@ -243,9 +243,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, ReduceAccumulatesOnlyKeyWithInitialVa
     EXPECT_EQ(result, 13);
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, ReduceFollowsPreorderAfterRotation) {
+TEST(AVLTreeHigherOrderFunctions, ReduceFollowsPreorderAfterRotation) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {1, 2, 3}) tree.insert(key);
 
     //act
@@ -255,9 +255,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, ReduceFollowsPreorderAfterRotation) {
     EXPECT_EQ(result, 213);
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, ReduceContinuesWithRightBranchAfterLeftSubtree) {
+TEST(AVLTreeHigherOrderFunctions, ReduceContinuesWithRightBranchAfterLeftSubtree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {4, 2, 6, 1, 3}) tree.insert(key);
 
     //act
@@ -267,9 +267,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, ReduceContinuesWithRightBranchAfterLe
     EXPECT_EQ(result, 42136);
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, ReduceUsesDictionaryValues) {
+TEST(AVLTreeHigherOrderFunctions, ReduceUsesDictionaryValues) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({2, "A"});
     tree.insert({1, "B"});
 
@@ -282,9 +282,9 @@ TEST(BinarySearchTreeHigherOrderFunctions, ReduceUsesDictionaryValues) {
     EXPECT_EQ(result, "XAB");
 }
 
-TEST(BinarySearchTreeHigherOrderFunctions, ReduceSupportsAccumulatorOfDifferentType) {
+TEST(AVLTreeHigherOrderFunctions, ReduceSupportsAccumulatorOfDifferentType) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {2, 1, 3}) tree.insert(key);
 
     //act

@@ -1,4 +1,4 @@
-#include "binary_search_tree.h"
+#include "avl_tree.h"
 
 #include <stdexcept>
 #include <utility>
@@ -6,7 +6,7 @@
 // Деструктор
 
 template <class K, class V>
-BinarySearchTree<K, V>::~BinarySearchTree() {
+AVLTree<K, V>::~AVLTree() {
     while (root_) {
         auto node = std::move(root_);
         if (node->left) {
@@ -24,7 +24,7 @@ BinarySearchTree<K, V>::~BinarySearchTree() {
 // Основные операции дерева
 
 template <class K, class V>
-bool BinarySearchTree<K, V>::insert(const Entry& entry) {
+bool AVLTree<K, V>::insert(const Entry& entry) {
     LinkedList<std::unique_ptr<Node>*> path;
     auto* link = &root_;
     const K& key = key_of(entry);
@@ -46,7 +46,7 @@ bool BinarySearchTree<K, V>::insert(const Entry& entry) {
 }
 
 template <class K, class V>
-bool BinarySearchTree<K, V>::delete_node(const K& key) {
+bool AVLTree<K, V>::delete_node(const K& key) {
     LinkedList<std::unique_ptr<Node>*> path;
     auto* link = &root_;
 
@@ -92,7 +92,7 @@ bool BinarySearchTree<K, V>::delete_node(const K& key) {
 }
 
 template <class K, class V>
-typename BinarySearchTree<K, V>::Node* BinarySearchTree<K, V>::find_node(const K& key) const {
+typename AVLTree<K, V>::Node* AVLTree<K, V>::find_node(const K& key) const {
     Node* current = root_.get();
 
     while (current) {
@@ -109,7 +109,7 @@ typename BinarySearchTree<K, V>::Node* BinarySearchTree<K, V>::find_node(const K
 }
 
 template <class K, class V>
-const K& BinarySearchTree<K, V>::key_of(const Entry& entry) {
+const K& AVLTree<K, V>::key_of(const Entry& entry) {
     if constexpr (std::is_void_v<V>) {
         return entry;
     } else {
@@ -118,7 +118,7 @@ const K& BinarySearchTree<K, V>::key_of(const Entry& entry) {
 }
 
 template <class K, class V>
-typename BinarySearchTree<K, V>::Node& BinarySearchTree<K, V>::node_at(const K& key) const {
+typename AVLTree<K, V>::Node& AVLTree<K, V>::node_at(const K& key) const {
     auto* node = find_node(key);
     if (!node) {
         throw std::out_of_range("Key not found");
@@ -127,35 +127,35 @@ typename BinarySearchTree<K, V>::Node& BinarySearchTree<K, V>::node_at(const K& 
 }
 
 template <class K, class V>
-bool BinarySearchTree<K, V>::contains(const K& key) const {
+bool AVLTree<K, V>::contains(const K& key) const {
     return find_node(key) != nullptr;
 }
 
 template <class K, class V>
-const TreeEntry<K, V>& BinarySearchTree<K, V>::find(const K& key) const {
+const TreeEntry<K, V>& AVLTree<K, V>::find(const K& key) const {
     return node_at(key).data;
 }
 
 template <class K, class V>
 template <class Mapped>
 std::enable_if_t<!std::is_void_v<Mapped> && std::is_same_v<Mapped, V>, Mapped>&
-BinarySearchTree<K, V>::find_value(const K& key) {
+AVLTree<K, V>::find_value(const K& key) {
     return node_at(key).data.value;
 }
 
 template <class K, class V>
-std::size_t BinarySearchTree<K, V>::get_size() const noexcept {
+std::size_t AVLTree<K, V>::get_size() const noexcept {
     return size_;
 }
 
 template <class K, class V>
-int BinarySearchTree<K, V>::get_height() const noexcept {
+int AVLTree<K, V>::get_height() const noexcept {
     return height_of(root_);
 }
 
 template <class K, class V>
 template <class Visitor>
-void BinarySearchTree<K, V>::visit_preorder(Visitor visit) const {
+void AVLTree<K, V>::visit_preorder(Visitor visit) const {
     if (!root_) {
         return;
     }
@@ -185,16 +185,16 @@ void BinarySearchTree<K, V>::visit_preorder(Visitor visit) const {
 
 template <class K, class V>
 template <class Mapper>
-BinarySearchTree<K, V> BinarySearchTree<K, V>::map(Mapper mapper) const {
-    BinarySearchTree result;
+AVLTree<K, V> AVLTree<K, V>::map(Mapper mapper) const {
+    AVLTree result;
     visit_preorder([&](const Entry& entry, int) { result.insert(mapper(entry)); });
     return result;
 }
 
 template <class K, class V>
 template <class Predicate>
-BinarySearchTree<K, V> BinarySearchTree<K, V>::where(Predicate predicate) const {
-    BinarySearchTree result;
+AVLTree<K, V> AVLTree<K, V>::where(Predicate predicate) const {
+    AVLTree result;
     visit_preorder([&](const Entry& entry, int) {
         if (predicate(entry)) {
             result.insert(entry);
@@ -205,7 +205,7 @@ BinarySearchTree<K, V> BinarySearchTree<K, V>::where(Predicate predicate) const 
 
 template <class K, class V>
 template <class Reducer, class Accumulator>
-Accumulator BinarySearchTree<K, V>::reduce(Reducer reduce_value, Accumulator accumulator) const {
+Accumulator AVLTree<K, V>::reduce(Reducer reduce_value, Accumulator accumulator) const {
     visit_preorder([&](const Entry& entry, int) {
         accumulator = reduce_value(entry, accumulator);
     });
@@ -215,24 +215,24 @@ Accumulator BinarySearchTree<K, V>::reduce(Reducer reduce_value, Accumulator acc
 // Хелперы для балансировки
 
 template <class K, class V>
-int BinarySearchTree<K, V>::height_of(const std::unique_ptr<Node>& node) {
+int AVLTree<K, V>::height_of(const std::unique_ptr<Node>& node) {
     return node ? node->height : 0;
 }
 
 template <class K, class V>
-void BinarySearchTree<K, V>::update_height(Node& node) {
+void AVLTree<K, V>::update_height(Node& node) {
     const int left_height = height_of(node.left);
     const int right_height = height_of(node.right);
     node.height = 1 + (left_height > right_height ? left_height : right_height);
 }
 
 template <class K, class V>
-int BinarySearchTree<K, V>::balance_factor(const Node& node) {
+int AVLTree<K, V>::balance_factor(const Node& node) {
     return height_of(node.left) - height_of(node.right);
 }
 
 template <class K, class V>
-void BinarySearchTree<K, V>::rotate_left(std::unique_ptr<Node>& node) {
+void AVLTree<K, V>::rotate_left(std::unique_ptr<Node>& node) {
     auto right = std::move(node->right);
     node->right = std::move(right->left);
     update_height(*node);
@@ -242,7 +242,7 @@ void BinarySearchTree<K, V>::rotate_left(std::unique_ptr<Node>& node) {
 }
 
 template <class K, class V>
-void BinarySearchTree<K, V>::rotate_right(std::unique_ptr<Node>& node) {
+void AVLTree<K, V>::rotate_right(std::unique_ptr<Node>& node) {
     auto left = std::move(node->left);
     node->left = std::move(left->right);
     update_height(*node);
@@ -252,7 +252,7 @@ void BinarySearchTree<K, V>::rotate_right(std::unique_ptr<Node>& node) {
 }
 
 template <class K, class V>
-void BinarySearchTree<K, V>::rebalance(std::unique_ptr<Node>& node) {
+void AVLTree<K, V>::rebalance(std::unique_ptr<Node>& node) {
     update_height(*node);
     const int balance = balance_factor(*node);
     if (balance > 1) {
@@ -269,7 +269,7 @@ void BinarySearchTree<K, V>::rebalance(std::unique_ptr<Node>& node) {
 }
 
 template <class K, class V>
-void BinarySearchTree<K, V>::rebalance_path(LinkedList<std::unique_ptr<Node>*>& path) {
+void AVLTree<K, V>::rebalance_path(LinkedList<std::unique_ptr<Node>*>& path) {
     while (path.get_length() > 0) {
         auto* link = path.get_first();
         path.pop_front();

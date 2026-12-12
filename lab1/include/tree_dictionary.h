@@ -1,6 +1,6 @@
 #pragma once
 
-#include "binary_search_tree.h"
+#include "avl_tree.h"
 #include "idictionary.h"
 
 #include <limits>
@@ -8,7 +8,7 @@
 
 template <class K, class V> class TreeDictionary : public IDictionary<K, V> {
   private:
-    BinarySearchTree<K, V> tree_;
+    AVLTree<K, V> tree_;
 
   public:
     int GetCount() const override {

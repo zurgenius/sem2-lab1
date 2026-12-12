@@ -1,4 +1,4 @@
-#include "binary_search_tree.h"
+#include "avl_tree.h"
 
 #include <imgui.h>
 
@@ -13,7 +13,7 @@
 namespace {
 struct VisualNode { int value; int parent; int depth; int column; };
 
-std::vector<VisualNode> visual_nodes(const BinarySearchTree<int>& tree) {
+std::vector<VisualNode> visual_nodes(const AVLTree<int>& tree) {
     std::vector<VisualNode> nodes;
     nodes.reserve(tree.get_size());
     tree.visit_preorder([&](int value, int depth) {
@@ -32,8 +32,8 @@ std::vector<VisualNode> visual_nodes(const BinarySearchTree<int>& tree) {
 }
 
 struct TreePanel {
-    std::unique_ptr<BinarySearchTree<int>> tree = std::make_unique<BinarySearchTree<int>>();
-    std::unique_ptr<BinarySearchTree<int>> result;
+    std::unique_ptr<AVLTree<int>> tree = std::make_unique<AVLTree<int>>();
+    std::unique_ptr<AVLTree<int>> result;
     int key = 8;
     int count = 12;
     int minimum = 0;
@@ -52,7 +52,7 @@ struct TreePanel {
         }
     }
 
-    void draw_tree(const BinarySearchTree<int>& shown) {
+    void draw_tree(const AVLTree<int>& shown) {
         auto n = shown.get_size();
         if (n == 0) { ImGui::TextUnformatted("Дерево пусто"); return; }
         if (n > 1000) { ImGui::TextUnformatted("Слишком много узлов для отрисовки (предел 1000)"); return; }
@@ -88,7 +88,7 @@ struct TreePanel {
         if (ImGui::Button("Найти")) status = tree->contains(key) ? "Найдено" : "Не найдено";
         ImGui::SameLine();
         if (ImGui::Button("Удалить")) status = tree->delete_node(key) ? "Удалено" : "Не найдено";
-        if (ImGui::Button("Очистить")) { tree = std::make_unique<BinarySearchTree<int>>(); status = "Дерево очищено"; }
+        if (ImGui::Button("Очистить")) { tree = std::make_unique<AVLTree<int>>(); status = "Дерево очищено"; }
         ImGui::Separator();
         ImGui::InputInt("Количество", &count);
         ImGui::InputInt("Минимум", &minimum);
@@ -96,7 +96,7 @@ struct TreePanel {
         ImGui::InputInt("Зерно генератора", &seed);
         if (ImGui::Button("Заполнить случайно")) run([&] {
             if (count < 0 || count > 100000 || minimum > maximum) throw std::invalid_argument("Некорректное количество или диапазон");
-            auto next = std::make_unique<BinarySearchTree<int>>();
+            auto next = std::make_unique<AVLTree<int>>();
             std::mt19937 random(static_cast<unsigned>(seed));
             std::uniform_int_distribution<int> distribution(minimum, maximum);
             for (int i = 0; i < count; ++i) next->insert(distribution(random));
@@ -110,13 +110,13 @@ struct TreePanel {
                 if (value == std::numeric_limits<int>::min()) throw std::overflow_error("Нельзя изменить знак минимального int");
                 return map_mode == 0 ? -value : (value < 0 ? -value : value);
             });
-            result = std::make_unique<BinarySearchTree<int>>(std::move(transformed)); show_result = true; status = "Преобразование выполнено";
+            result = std::make_unique<AVLTree<int>>(std::move(transformed)); show_result = true; status = "Преобразование выполнено";
         });
         const char* filters[] = {"Чётные", "Нечётные", "Положительные"};
         ImGui::Combo("Фильтр (where)", &where_mode, filters, 3);
         if (ImGui::Button("Применить where")) run([&] {
             auto filtered = tree->where([&](int value) { return where_mode == 0 ? value % 2 == 0 : where_mode == 1 ? value % 2 != 0 : value > 0; });
-            result = std::make_unique<BinarySearchTree<int>>(std::move(filtered)); show_result = true; status = "Фильтрация выполнена";
+            result = std::make_unique<AVLTree<int>>(std::move(filtered)); show_result = true; status = "Фильтрация выполнена";
         });
         if (ImGui::Button("Вычислить сумму")) run([&] {
             auto sum = tree->reduce([](int value, long long total) { return total + value; }, 0LL);
@@ -134,7 +134,7 @@ struct TreePanel {
             ImGui::SameLine();
             if (ImGui::Button("Сделать основным")) { tree = std::move(result); show_result = false; }
         }
-        const BinarySearchTree<int>& shown = show_result && result ? *result : *tree;
+        const AVLTree<int>& shown = show_result && result ? *result : *tree;
         ImGui::Text("Узлов: %zu, высота: %d", shown.get_size(), shown.get_height());
         draw_tree(shown);
         ImGui::EndChild();

@@ -1,4 +1,4 @@
-#include "binary_search_tree.h"
+#include "avl_tree.h"
 #include "helpers.h"
 
 #include <fstream>
@@ -14,7 +14,7 @@
 namespace {
 volatile std::size_t observed = 0;
 
-void fill(BinarySearchTree<int>& tree, const std::vector<int>& keys) {
+void fill(AVLTree<int>& tree, const std::vector<int>& keys) {
     for (int key : keys) tree.insert(key);
 }
 
@@ -25,18 +25,18 @@ std::vector<Measurement> run_benchmarks(const std::vector<int>& sizes, int repea
         std::iota(keys.begin(), keys.end(), 0);
         std::mt19937 random(42);
         std::shuffle(keys.begin(), keys.end(), random);
-        BinarySearchTree<int> source;
+        AVLTree<int> source;
         fill(source, keys);
 
         results.push_back(measure("Вставка", count, repeats, [&] {
-            BinarySearchTree<int> tree;
+            AVLTree<int> tree;
             return elapsed([&] { for (int key : keys) tree.insert(key); observed = tree.get_size(); });
         }));
         results.push_back(measure("Поиск", count, repeats, [&] {
             return elapsed([&] { std::size_t found = 0; for (int key : keys) found += source.contains(key); observed = found; });
         }));
         results.push_back(measure("Удаление", count, repeats, [&] {
-            BinarySearchTree<int> tree;
+            AVLTree<int> tree;
             fill(tree, keys);
             return elapsed([&] { for (int key : keys) tree.delete_node(key); observed = tree.get_size(); });
         }));

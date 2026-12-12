@@ -1,4 +1,4 @@
-#include "binary_search_tree.h"
+#include "avl_tree.h"
 
 #include <gtest/gtest.h>
 
@@ -7,9 +7,9 @@
 #include <string>
 #include <vector>
 
-TEST(BinarySearchTreeBasicFunctions, InsertIntoEmptyTree) {
+TEST(AVLTreeBasicFunctions, InsertIntoEmptyTree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
 
     //act
     const bool inserted = tree.insert(8);
@@ -19,9 +19,9 @@ TEST(BinarySearchTreeBasicFunctions, InsertIntoEmptyTree) {
     EXPECT_TRUE(tree.contains(8));
 }
 
-TEST(BinarySearchTreeBasicFunctions, InsertAddsLeftChild) {
+TEST(AVLTreeBasicFunctions, InsertAddsLeftChild) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
 
     //act
@@ -32,9 +32,9 @@ TEST(BinarySearchTreeBasicFunctions, InsertAddsLeftChild) {
     EXPECT_TRUE(tree.contains(3));
 }
 
-TEST(BinarySearchTreeBasicFunctions, InsertAddsRightChild) {
+TEST(AVLTreeBasicFunctions, InsertAddsRightChild) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
 
     //act
@@ -45,9 +45,9 @@ TEST(BinarySearchTreeBasicFunctions, InsertAddsRightChild) {
     EXPECT_TRUE(tree.contains(12));
 }
 
-TEST(BinarySearchTreeBasicFunctions, InsertRejectsDuplicateRoot) {
+TEST(AVLTreeBasicFunctions, InsertRejectsDuplicateRoot) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
 
     //act
@@ -58,9 +58,9 @@ TEST(BinarySearchTreeBasicFunctions, InsertRejectsDuplicateRoot) {
     EXPECT_EQ(tree.get_size(), 1U);
 }
 
-TEST(BinarySearchTreeBasicFunctions, InsertRejectsDuplicateDescendant) {
+TEST(AVLTreeBasicFunctions, InsertRejectsDuplicateDescendant) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 12, 6}) tree.insert(key);
 
     //act
@@ -71,9 +71,9 @@ TEST(BinarySearchTreeBasicFunctions, InsertRejectsDuplicateDescendant) {
     EXPECT_EQ(tree.get_size(), 4U);
 }
 
-TEST(BinarySearchTreeBasicFunctions, InsertAcceptsValueWithoutOrdering) {
+TEST(AVLTreeBasicFunctions, InsertAcceptsValueWithoutOrdering) {
     //prepare
-    BinarySearchTree<int, std::weak_ptr<int>> tree;
+    AVLTree<int, std::weak_ptr<int>> tree;
     const auto value = std::make_shared<int>(42);
     tree.insert({5, value});
 
@@ -85,9 +85,9 @@ TEST(BinarySearchTreeBasicFunctions, InsertAcceptsValueWithoutOrdering) {
     EXPECT_FALSE(tree.find(2).value.expired());
 }
 
-TEST(BinarySearchTreeBasicFunctions, InsertLeavesOriginalDictionaryValueOnDuplicate) {
+TEST(AVLTreeBasicFunctions, InsertLeavesOriginalDictionaryValueOnDuplicate) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({42, "Анна"});
 
     //act
@@ -98,9 +98,9 @@ TEST(BinarySearchTreeBasicFunctions, InsertLeavesOriginalDictionaryValueOnDuplic
     EXPECT_EQ(tree.find(42).value, "Анна");
 }
 
-TEST(BinarySearchTreeBasicFunctions, DeleteNodeReturnsFalseForEmptyTree) {
+TEST(AVLTreeBasicFunctions, DeleteNodeReturnsFalseForEmptyTree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
 
     //act
     const bool deleted = tree.delete_node(8);
@@ -109,9 +109,9 @@ TEST(BinarySearchTreeBasicFunctions, DeleteNodeReturnsFalseForEmptyTree) {
     EXPECT_FALSE(deleted);
 }
 
-TEST(BinarySearchTreeBasicFunctions, DeleteNodeReturnsFalseForMissingKey) {
+TEST(AVLTreeBasicFunctions, DeleteNodeReturnsFalseForMissingKey) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 3, 12}) tree.insert(key);
 
     //act
@@ -123,9 +123,9 @@ TEST(BinarySearchTreeBasicFunctions, DeleteNodeReturnsFalseForMissingKey) {
     EXPECT_TRUE(tree.contains(3));
 }
 
-TEST(BinarySearchTreeBasicFunctions, DeleteNodeRemovesOnlyNode) {
+TEST(AVLTreeBasicFunctions, DeleteNodeRemovesOnlyNode) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
 
     //act
@@ -136,9 +136,9 @@ TEST(BinarySearchTreeBasicFunctions, DeleteNodeRemovesOnlyNode) {
     EXPECT_EQ(tree.get_size(), 0U);
 }
 
-TEST(BinarySearchTreeBasicFunctions, DeleteNodeRemovesLeaf) {
+TEST(AVLTreeBasicFunctions, DeleteNodeRemovesLeaf) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 3, 12}) tree.insert(key);
 
     //act
@@ -151,9 +151,9 @@ TEST(BinarySearchTreeBasicFunctions, DeleteNodeRemovesLeaf) {
     EXPECT_TRUE(tree.contains(12));
 }
 
-TEST(BinarySearchTreeBasicFunctions, DeleteNodePromotesOnlyLeftChildOfRoot) {
+TEST(AVLTreeBasicFunctions, DeleteNodePromotesOnlyLeftChildOfRoot) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
     tree.insert(3);
 
@@ -167,9 +167,9 @@ TEST(BinarySearchTreeBasicFunctions, DeleteNodePromotesOnlyLeftChildOfRoot) {
     EXPECT_FALSE(tree.contains(8));
 }
 
-TEST(BinarySearchTreeBasicFunctions, DeleteNodePromotesOnlyRightChildOfRoot) {
+TEST(AVLTreeBasicFunctions, DeleteNodePromotesOnlyRightChildOfRoot) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
     tree.insert(12);
 
@@ -183,9 +183,9 @@ TEST(BinarySearchTreeBasicFunctions, DeleteNodePromotesOnlyRightChildOfRoot) {
     EXPECT_FALSE(tree.contains(8));
 }
 
-TEST(BinarySearchTreeBasicFunctions, DeleteNodePromotesChildOfNonRootNode) {
+TEST(AVLTreeBasicFunctions, DeleteNodePromotesChildOfNonRootNode) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 12, 6}) tree.insert(key);
     const auto* child = &tree.find(6);
 
@@ -198,9 +198,9 @@ TEST(BinarySearchTreeBasicFunctions, DeleteNodePromotesChildOfNonRootNode) {
     EXPECT_EQ(&tree.find(6), child);
 }
 
-TEST(BinarySearchTreeBasicFunctions, DeleteNodeReplacesRootWithImmediateSuccessor) {
+TEST(AVLTreeBasicFunctions, DeleteNodeReplacesRootWithImmediateSuccessor) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 3, 12, 14}) tree.insert(key);
     const auto* successor = &tree.find(12);
 
@@ -214,9 +214,9 @@ TEST(BinarySearchTreeBasicFunctions, DeleteNodeReplacesRootWithImmediateSuccesso
     EXPECT_TRUE(tree.contains(14));
 }
 
-TEST(BinarySearchTreeBasicFunctions, DeleteNodeKeepsDeepSuccessorsRightChild) {
+TEST(AVLTreeBasicFunctions, DeleteNodeKeepsDeepSuccessorsRightChild) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 16, 2, 6, 12, 20, 14}) tree.insert(key);
     const auto* child = &tree.find(14);
 
@@ -229,9 +229,9 @@ TEST(BinarySearchTreeBasicFunctions, DeleteNodeKeepsDeepSuccessorsRightChild) {
     EXPECT_EQ(&tree.find(14), child);
 }
 
-TEST(BinarySearchTreeBasicFunctions, DeleteNodeRemovesOnlyMatchingDictionaryEntry) {
+TEST(AVLTreeBasicFunctions, DeleteNodeRemovesOnlyMatchingDictionaryEntry) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({42, "Анна"});
     tree.insert({43, "Борис"});
 
@@ -244,9 +244,9 @@ TEST(BinarySearchTreeBasicFunctions, DeleteNodeRemovesOnlyMatchingDictionaryEntr
     EXPECT_EQ(tree.find(43).value, "Борис");
 }
 
-TEST(BinarySearchTreeBasicFunctions, ContainsReturnsFalseForEmptyTree) {
+TEST(AVLTreeBasicFunctions, ContainsReturnsFalseForEmptyTree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
 
     //act
     const bool found = tree.contains(8);
@@ -255,9 +255,9 @@ TEST(BinarySearchTreeBasicFunctions, ContainsReturnsFalseForEmptyTree) {
     EXPECT_FALSE(found);
 }
 
-TEST(BinarySearchTreeBasicFunctions, ContainsFindsRoot) {
+TEST(AVLTreeBasicFunctions, ContainsFindsRoot) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
 
     //act
@@ -267,9 +267,9 @@ TEST(BinarySearchTreeBasicFunctions, ContainsFindsRoot) {
     EXPECT_TRUE(found);
 }
 
-TEST(BinarySearchTreeBasicFunctions, ContainsFindsLeftDescendant) {
+TEST(AVLTreeBasicFunctions, ContainsFindsLeftDescendant) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 12, 2}) tree.insert(key);
 
     //act
@@ -279,9 +279,9 @@ TEST(BinarySearchTreeBasicFunctions, ContainsFindsLeftDescendant) {
     EXPECT_TRUE(found);
 }
 
-TEST(BinarySearchTreeBasicFunctions, ContainsFindsRightDescendant) {
+TEST(AVLTreeBasicFunctions, ContainsFindsRightDescendant) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 12, 14}) tree.insert(key);
 
     //act
@@ -291,9 +291,9 @@ TEST(BinarySearchTreeBasicFunctions, ContainsFindsRightDescendant) {
     EXPECT_TRUE(found);
 }
 
-TEST(BinarySearchTreeBasicFunctions, ContainsReturnsFalseBetweenNeighbors) {
+TEST(AVLTreeBasicFunctions, ContainsReturnsFalseBetweenNeighbors) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 12, 6}) tree.insert(key);
 
     //act
@@ -303,9 +303,9 @@ TEST(BinarySearchTreeBasicFunctions, ContainsReturnsFalseBetweenNeighbors) {
     EXPECT_FALSE(found);
 }
 
-TEST(BinarySearchTreeBasicFunctions, ContainsFindsDictionaryKey) {
+TEST(AVLTreeBasicFunctions, ContainsFindsDictionaryKey) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({7, "Анна"});
 
     //act
@@ -315,9 +315,9 @@ TEST(BinarySearchTreeBasicFunctions, ContainsFindsDictionaryKey) {
     EXPECT_TRUE(found);
 }
 
-TEST(BinarySearchTreeBasicFunctions, FindReturnsRootKey) {
+TEST(AVLTreeBasicFunctions, FindReturnsRootKey) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
 
     //act
@@ -327,9 +327,9 @@ TEST(BinarySearchTreeBasicFunctions, FindReturnsRootKey) {
     EXPECT_EQ(key, 8);
 }
 
-TEST(BinarySearchTreeBasicFunctions, FindReturnsLeftDescendant) {
+TEST(AVLTreeBasicFunctions, FindReturnsLeftDescendant) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 12, 2}) tree.insert(key);
 
     //act
@@ -339,9 +339,9 @@ TEST(BinarySearchTreeBasicFunctions, FindReturnsLeftDescendant) {
     EXPECT_EQ(key, 2);
 }
 
-TEST(BinarySearchTreeBasicFunctions, FindReturnsRightDescendant) {
+TEST(AVLTreeBasicFunctions, FindReturnsRightDescendant) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 12, 14}) tree.insert(key);
 
     //act
@@ -351,9 +351,9 @@ TEST(BinarySearchTreeBasicFunctions, FindReturnsRightDescendant) {
     EXPECT_EQ(key, 14);
 }
 
-TEST(BinarySearchTreeBasicFunctions, FindThrowsForEmptyTree) {
+TEST(AVLTreeBasicFunctions, FindThrowsForEmptyTree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     bool threw = false;
 
     //act
@@ -367,9 +367,9 @@ TEST(BinarySearchTreeBasicFunctions, FindThrowsForEmptyTree) {
     EXPECT_TRUE(threw);
 }
 
-TEST(BinarySearchTreeBasicFunctions, FindThrowsForMissingKey) {
+TEST(AVLTreeBasicFunctions, FindThrowsForMissingKey) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 12}) tree.insert(key);
     bool threw = false;
 
@@ -384,9 +384,9 @@ TEST(BinarySearchTreeBasicFunctions, FindThrowsForMissingKey) {
     EXPECT_TRUE(threw);
 }
 
-TEST(BinarySearchTreeBasicFunctions, FindReturnsDictionaryEntry) {
+TEST(AVLTreeBasicFunctions, FindReturnsDictionaryEntry) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({42, "Анна"});
 
     //act
@@ -397,9 +397,9 @@ TEST(BinarySearchTreeBasicFunctions, FindReturnsDictionaryEntry) {
     EXPECT_EQ(entry.value, "Анна");
 }
 
-TEST(BinarySearchTreeBasicFunctions, FindValueReturnsValueFromChild) {
+TEST(AVLTreeBasicFunctions, FindValueReturnsValueFromChild) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({42, "Анна"});
     tree.insert({43, "Борис"});
 
@@ -410,9 +410,9 @@ TEST(BinarySearchTreeBasicFunctions, FindValueReturnsValueFromChild) {
     EXPECT_EQ(value, "Борис");
 }
 
-TEST(BinarySearchTreeBasicFunctions, FindValueAllowsChangingMappedValue) {
+TEST(AVLTreeBasicFunctions, FindValueAllowsChangingMappedValue) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({42, "Анна"});
 
     //act
@@ -422,9 +422,9 @@ TEST(BinarySearchTreeBasicFunctions, FindValueAllowsChangingMappedValue) {
     EXPECT_EQ(tree.find(42).value, "Борис");
 }
 
-TEST(BinarySearchTreeBasicFunctions, FindValueThrowsForEmptyDictionary) {
+TEST(AVLTreeBasicFunctions, FindValueThrowsForEmptyDictionary) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     bool threw = false;
 
     //act
@@ -438,9 +438,9 @@ TEST(BinarySearchTreeBasicFunctions, FindValueThrowsForEmptyDictionary) {
     EXPECT_TRUE(threw);
 }
 
-TEST(BinarySearchTreeBasicFunctions, FindValueThrowsForMissingDictionaryKey) {
+TEST(AVLTreeBasicFunctions, FindValueThrowsForMissingDictionaryKey) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({42, "Анна"});
     bool threw = false;
 
@@ -455,9 +455,9 @@ TEST(BinarySearchTreeBasicFunctions, FindValueThrowsForMissingDictionaryKey) {
     EXPECT_TRUE(threw);
 }
 
-TEST(BinarySearchTreeBasicFunctions, GetSizeReturnsZeroForEmptyTree) {
+TEST(AVLTreeBasicFunctions, GetSizeReturnsZeroForEmptyTree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
 
     //act
     const auto size = tree.get_size();
@@ -466,9 +466,9 @@ TEST(BinarySearchTreeBasicFunctions, GetSizeReturnsZeroForEmptyTree) {
     EXPECT_EQ(size, 0U);
 }
 
-TEST(BinarySearchTreeBasicFunctions, GetSizeCountsUniqueKeys) {
+TEST(AVLTreeBasicFunctions, GetSizeCountsUniqueKeys) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 3, 12, 3}) tree.insert(key);
 
     //act
@@ -478,9 +478,9 @@ TEST(BinarySearchTreeBasicFunctions, GetSizeCountsUniqueKeys) {
     EXPECT_EQ(size, 3U);
 }
 
-TEST(BinarySearchTreeBasicFunctions, GetSizeCountsRemainingNodes) {
+TEST(AVLTreeBasicFunctions, GetSizeCountsRemainingNodes) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 3, 12}) tree.insert(key);
     tree.delete_node(8);
 
@@ -491,9 +491,9 @@ TEST(BinarySearchTreeBasicFunctions, GetSizeCountsRemainingNodes) {
     EXPECT_EQ(size, 2U);
 }
 
-TEST(BinarySearchTreeBasicFunctions, VisitPreorderSkipsEmptyTree) {
+TEST(AVLTreeBasicFunctions, VisitPreorderSkipsEmptyTree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     bool visited = false;
 
     //act
@@ -503,9 +503,9 @@ TEST(BinarySearchTreeBasicFunctions, VisitPreorderSkipsEmptyTree) {
     EXPECT_FALSE(visited);
 }
 
-TEST(BinarySearchTreeBasicFunctions, VisitPreorderReportsRootAtDepthZero) {
+TEST(AVLTreeBasicFunctions, VisitPreorderReportsRootAtDepthZero) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
     std::vector<int> keys;
     std::vector<int> depths;
@@ -521,9 +521,9 @@ TEST(BinarySearchTreeBasicFunctions, VisitPreorderReportsRootAtDepthZero) {
     EXPECT_EQ(depths, (std::vector<int>{0}));
 }
 
-TEST(BinarySearchTreeBasicFunctions, VisitPreorderReportsBranchesInOrder) {
+TEST(AVLTreeBasicFunctions, VisitPreorderReportsBranchesInOrder) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {4, 2, 6, 1, 3, 7}) tree.insert(key);
     std::vector<int> keys;
     std::vector<int> depths;
@@ -539,9 +539,9 @@ TEST(BinarySearchTreeBasicFunctions, VisitPreorderReportsBranchesInOrder) {
     EXPECT_EQ(depths, (std::vector<int>{0, 1, 2, 2, 1, 2}));
 }
 
-TEST(BinarySearchTreeBasicFunctions, VisitPreorderPassesDictionaryValue) {
+TEST(AVLTreeBasicFunctions, VisitPreorderPassesDictionaryValue) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({8, "Анна"});
     std::string value;
 

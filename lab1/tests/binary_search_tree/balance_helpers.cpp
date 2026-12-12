@@ -1,13 +1,13 @@
-#include "binary_search_tree.h"
+#include "avl_tree.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
 #include <vector>
 
-TEST(BinarySearchTreeBalanceHelpers, GetHeightReturnsZeroForEmptyTree) {
+TEST(AVLTreeBalanceHelpers, GetHeightReturnsZeroForEmptyTree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
 
     //act
     const int height = tree.get_height();
@@ -16,9 +16,9 @@ TEST(BinarySearchTreeBalanceHelpers, GetHeightReturnsZeroForEmptyTree) {
     EXPECT_EQ(height, 0);
 }
 
-TEST(BinarySearchTreeBalanceHelpers, GetHeightReturnsOneForRootWithoutChildren) {
+TEST(AVLTreeBalanceHelpers, GetHeightReturnsOneForRootWithoutChildren) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(8);
 
     //act
@@ -28,9 +28,9 @@ TEST(BinarySearchTreeBalanceHelpers, GetHeightReturnsOneForRootWithoutChildren) 
     EXPECT_EQ(height, 1);
 }
 
-TEST(BinarySearchTreeBalanceHelpers, GetHeightReturnsDepthOfDeepestBranch) {
+TEST(AVLTreeBalanceHelpers, GetHeightReturnsDepthOfDeepestBranch) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {4, 2, 6, 1}) tree.insert(key);
 
     //act
@@ -40,9 +40,9 @@ TEST(BinarySearchTreeBalanceHelpers, GetHeightReturnsDepthOfDeepestBranch) {
     EXPECT_EQ(height, 3);
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertUpdatesHeightAlongPathWithoutRotation) {
+TEST(AVLTreeBalanceHelpers, InsertUpdatesHeightAlongPathWithoutRotation) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {4, 2, 6}) tree.insert(key);
 
     //act
@@ -53,9 +53,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertUpdatesHeightAlongPathWithoutRotation
     EXPECT_EQ(tree.get_height(), 3);
 }
 
-TEST(BinarySearchTreeBalanceHelpers, DeleteNodeUpdatesHeightAlongPathWithoutRotation) {
+TEST(AVLTreeBalanceHelpers, DeleteNodeUpdatesHeightAlongPathWithoutRotation) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {4, 2, 6, 1}) tree.insert(key);
 
     //act
@@ -66,9 +66,9 @@ TEST(BinarySearchTreeBalanceHelpers, DeleteNodeUpdatesHeightAlongPathWithoutRota
     EXPECT_EQ(tree.get_height(), 2);
 }
 
-TEST(BinarySearchTreeBalanceHelpers, DeleteNodeKeepsHeightWithAnotherDeepestBranch) {
+TEST(AVLTreeBalanceHelpers, DeleteNodeKeepsHeightWithAnotherDeepestBranch) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {4, 2, 6, 1, 7}) tree.insert(key);
 
     //act
@@ -79,9 +79,9 @@ TEST(BinarySearchTreeBalanceHelpers, DeleteNodeKeepsHeightWithAnotherDeepestBran
     EXPECT_EQ(tree.get_height(), 3);
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertAllowsBalanceFactorOfOne) {
+TEST(AVLTreeBalanceHelpers, InsertAllowsBalanceFactorOfOne) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(4);
 
     //act
@@ -93,9 +93,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertAllowsBalanceFactorOfOne) {
     EXPECT_EQ(keys, (std::vector<int>{4, 2}));
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertAllowsBalanceFactorOfMinusOne) {
+TEST(AVLTreeBalanceHelpers, InsertAllowsBalanceFactorOfMinusOne) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     tree.insert(4);
 
     //act
@@ -107,9 +107,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertAllowsBalanceFactorOfMinusOne) {
     EXPECT_EQ(keys, (std::vector<int>{4, 6}));
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertRotatesRightForLeftLeftCase) {
+TEST(AVLTreeBalanceHelpers, InsertRotatesRightForLeftLeftCase) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {3, 2}) tree.insert(key);
 
     //act
@@ -122,9 +122,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertRotatesRightForLeftLeftCase) {
     EXPECT_EQ(tree.get_height(), 2);
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertRotatesLeftForRightRightCase) {
+TEST(AVLTreeBalanceHelpers, InsertRotatesLeftForRightRightCase) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {1, 2}) tree.insert(key);
 
     //act
@@ -137,9 +137,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertRotatesLeftForRightRightCase) {
     EXPECT_EQ(tree.get_height(), 2);
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertRotatesLeftThenRightForLeftRightCase) {
+TEST(AVLTreeBalanceHelpers, InsertRotatesLeftThenRightForLeftRightCase) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {3, 1}) tree.insert(key);
 
     //act
@@ -152,9 +152,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertRotatesLeftThenRightForLeftRightCase)
     EXPECT_EQ(tree.get_height(), 2);
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertRotatesRightThenLeftForRightLeftCase) {
+TEST(AVLTreeBalanceHelpers, InsertRotatesRightThenLeftForRightLeftCase) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {1, 3}) tree.insert(key);
 
     //act
@@ -167,9 +167,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertRotatesRightThenLeftForRightLeftCase)
     EXPECT_EQ(tree.get_height(), 2);
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertLeftRotationKeepsPivotInnerSubtree) {
+TEST(AVLTreeBalanceHelpers, InsertLeftRotationKeepsPivotInnerSubtree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {4, 2, 8, 6, 10}) tree.insert(key);
 
     //act
@@ -181,9 +181,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertLeftRotationKeepsPivotInnerSubtree) {
     EXPECT_EQ(keys, (std::vector<int>{8, 4, 2, 6, 10, 9}));
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertRightRotationKeepsPivotInnerSubtree) {
+TEST(AVLTreeBalanceHelpers, InsertRightRotationKeepsPivotInnerSubtree) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 10, 2, 6}) tree.insert(key);
 
     //act
@@ -195,9 +195,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertRightRotationKeepsPivotInnerSubtree) 
     EXPECT_EQ(keys, (std::vector<int>{4, 2, 3, 8, 6, 10}));
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertRebalancesAncestorBelowRoot) {
+TEST(AVLTreeBalanceHelpers, InsertRebalancesAncestorBelowRoot) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 12, 2, 10, 14, 15}) tree.insert(key);
 
     //act
@@ -209,9 +209,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertRebalancesAncestorBelowRoot) {
     EXPECT_EQ(keys, (std::vector<int>{8, 2, 1, 4, 12, 10, 14, 15}));
 }
 
-TEST(BinarySearchTreeBalanceHelpers, InsertRotationPreservesMappedValueReference) {
+TEST(AVLTreeBalanceHelpers, InsertRotationPreservesMappedValueReference) {
     //prepare
-    BinarySearchTree<int, std::string> tree;
+    AVLTree<int, std::string> tree;
     tree.insert({3, "A"});
     tree.insert({1, "B"});
     const auto* value = &tree.find_value(3);
@@ -224,9 +224,9 @@ TEST(BinarySearchTreeBalanceHelpers, InsertRotationPreservesMappedValueReference
     EXPECT_EQ(tree.find_value(3), "A");
 }
 
-TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRotatesRightWithBalancedLeftChild) {
+TEST(AVLTreeBalanceHelpers, DeleteNodeRotatesRightWithBalancedLeftChild) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {4, 2, 5, 1, 3}) tree.insert(key);
 
     //act
@@ -238,9 +238,9 @@ TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRotatesRightWithBalancedLeftChild
     EXPECT_EQ(keys, (std::vector<int>{2, 1, 4, 3}));
 }
 
-TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRotatesLeftWithBalancedRightChild) {
+TEST(AVLTreeBalanceHelpers, DeleteNodeRotatesLeftWithBalancedRightChild) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {2, 1, 4, 3, 5}) tree.insert(key);
 
     //act
@@ -252,9 +252,9 @@ TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRotatesLeftWithBalancedRightChild
     EXPECT_EQ(keys, (std::vector<int>{4, 2, 3, 5}));
 }
 
-TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRotatesLeftThenRight) {
+TEST(AVLTreeBalanceHelpers, DeleteNodeRotatesLeftThenRight) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {5, 2, 7, 4}) tree.insert(key);
 
     //act
@@ -266,9 +266,9 @@ TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRotatesLeftThenRight) {
     EXPECT_EQ(keys, (std::vector<int>{4, 2, 5}));
 }
 
-TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRotatesRightThenLeft) {
+TEST(AVLTreeBalanceHelpers, DeleteNodeRotatesRightThenLeft) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {5, 3, 8, 6}) tree.insert(key);
 
     //act
@@ -280,9 +280,9 @@ TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRotatesRightThenLeft) {
     EXPECT_EQ(keys, (std::vector<int>{6, 5, 8}));
 }
 
-TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRebalancesAncestorBelowRoot) {
+TEST(AVLTreeBalanceHelpers, DeleteNodeRebalancesAncestorBelowRoot) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {8, 4, 12, 2, 5, 10, 14, 1, 3}) tree.insert(key);
 
     //act
@@ -294,9 +294,9 @@ TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRebalancesAncestorBelowRoot) {
     EXPECT_EQ(keys, (std::vector<int>{8, 2, 1, 4, 3, 12, 10, 14}));
 }
 
-TEST(BinarySearchTreeBalanceHelpers, DeleteNodeRebalancesSuccessorPath) {
+TEST(AVLTreeBalanceHelpers, DeleteNodeRebalancesSuccessorPath) {
     //prepare
-    BinarySearchTree<int> tree;
+    AVLTree<int> tree;
     for (int key : {16, 8, 24, 4, 12, 20, 28, 2, 6, 10, 14, 26, 30}) tree.insert(key);
 
     //act

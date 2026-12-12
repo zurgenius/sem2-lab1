@@ -15,7 +15,7 @@ template <class K, class V> struct KeyValue {
 template <class K, class V>
 using TreeEntry = std::conditional_t<std::is_void_v<V>, K, KeyValue<K, V>>;
 
-template <class K, class V = void> class BinarySearchTree {
+template <class K, class V = void> class AVLTree {
   public:
     using Entry = TreeEntry<K, V>;
 
@@ -46,17 +46,17 @@ template <class K, class V = void> class BinarySearchTree {
     static void rebalance_path(LinkedList<std::unique_ptr<Node>*>& path);
 
   public:
-    BinarySearchTree() = default;
+    AVLTree() = default;
 
-    BinarySearchTree(const BinarySearchTree&) = delete;
-    BinarySearchTree& operator=(const BinarySearchTree&) = delete;
+    AVLTree(const AVLTree&) = delete;
+    AVLTree& operator=(const AVLTree&) = delete;
 
-    BinarySearchTree(BinarySearchTree&& other)
+    AVLTree(AVLTree&& other)
         : root_(std::move(other.root_)),
           size_(std::exchange(other.size_, 0)) {}
-    BinarySearchTree& operator=(BinarySearchTree&&) = delete;
+    AVLTree& operator=(AVLTree&&) = delete;
 
-    ~BinarySearchTree();
+    ~AVLTree();
 
     bool insert(const Entry& entry);
     bool delete_node(const K& key);
@@ -75,13 +75,13 @@ template <class K, class V = void> class BinarySearchTree {
     void visit_preorder(Visitor visit) const;
 
     template <class Mapper>
-    BinarySearchTree map(Mapper mapper) const;
+    AVLTree map(Mapper mapper) const;
 
     template <class Reducer, class Accumulator>
     Accumulator reduce(Reducer reduce_value, Accumulator accumulator) const;
 
     template <class Predicate>
-    BinarySearchTree where(Predicate predicate) const;
+    AVLTree where(Predicate predicate) const;
 };
 
-#include "detail/binary_search_tree.tpp"
+#include "detail/avl_tree.tpp"
