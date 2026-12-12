@@ -34,6 +34,7 @@ if(LAB1_BUILD_GUI)
     add_executable(labs_program main.cpp common/gui.cpp lab1/src/gui.cpp lab2/src/gui.cpp
         ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
         ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+        ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp
         ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
         ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp)
     set_target_properties(labs_program PROPERTIES OUTPUT_NAME program)
