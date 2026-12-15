@@ -119,12 +119,11 @@ struct DictionaryPanel {
         });
         ImGui::SameLine();
         if (ImGui::Button("Найти")) run([&] {
-            const auto& lookup = entries;
-            value = lookup.Get(key);
+            value = entries.Get(key);
             status = "Запись найдена";
         });
         if (ImGui::Button("Изменить")) run([&] {
-            entries.Get(key) = value;
+            entries.Set(key, value);
             status = "Значение изменено";
         });
         ImGui::SameLine();

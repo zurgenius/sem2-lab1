@@ -201,46 +201,41 @@ TEST(TreeDictionary, GetReadsValueThroughConstInterface) {
     EXPECT_EQ(value, "Анна");
 }
 
-TEST(TreeDictionary, GetReturnsMutableValueReference) {
+TEST(TreeDictionary, SetReplacesValueThroughInterface) {
     //prepare
-    TreeDictionary<int, std::string> dictionary;
+    TreeDictionary<int, std::string> storage;
+    IDictionary<int, std::string>& dictionary = storage;
     dictionary.Add(7, "Анна");
 
     //act
-    dictionary.Get(7) = "Борис";
+    dictionary.Set(7, "Борис");
 
     //assert
     EXPECT_EQ(dictionary.Get(7), "Борис");
+    EXPECT_EQ(dictionary.GetCount(), 1);
 }
 
-TEST(TreeDictionary, GetAllowsAppendingIdToExistingList) {
+TEST(TreeDictionary, SetReplacesListAsOneValue) {
     //prepare
     TreeDictionary<std::string, std::vector<int>> dictionary;
     dictionary.Add("Петров", {42});
 
     //act
-    dictionary.Get("Петров").push_back(87);
+    dictionary.Set("Петров", {87, 103});
 
     //assert
-    EXPECT_EQ(dictionary.Get("Петров"), (std::vector<int>{42, 87}));
+    EXPECT_EQ(dictionary.Get("Петров"), (std::vector<int>{87, 103}));
     EXPECT_EQ(dictionary.GetCount(), 1);
 }
 
-TEST(TreeDictionary, GetThrowsForMissingKey) {
+TEST(TreeDictionary, SetThrowsForMissingKey) {
     //prepare
     TreeDictionary<int, std::string> dictionary;
     dictionary.Add(7, "Анна");
-    bool threw = false;
-
-    //act
-    try {
-        (void)dictionary.Get(8);
-    } catch (const std::out_of_range&) {
-        threw = true;
-    }
-
     //assert
-    EXPECT_TRUE(threw);
+    EXPECT_THROW(dictionary.Set(8, "Борис"), std::out_of_range);
+    EXPECT_FALSE(dictionary.ContainsKey(8));
+    EXPECT_EQ(dictionary.Get(7), "Анна");
 }
 
 TEST(TreeDictionary, ConstGetThrowsForMissingKey) {

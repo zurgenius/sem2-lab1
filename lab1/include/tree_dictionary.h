@@ -27,8 +27,8 @@ template <class K, class V> class TreeDictionary : public IDictionary<K, V> {
         return tree_.find(key).value;
     }
 
-    V& Get(const K& key) override {
-        return tree_.find_value(key);
+    void Set(const K& key, const V& value) override {
+        tree_.find_value(key) = value;
     }
 
     void Add(const K& key, const V& value) override {
