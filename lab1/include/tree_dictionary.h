@@ -27,6 +27,18 @@ template <class K, class V> class TreeDictionary : public IDictionary<K, V> {
         return tree_.find(key).value;
     }
 
+    const V& LowerBound(const K& key) const {
+        return tree_.find_first([&key](const K& current_key) {
+            return !(current_key < key);
+        }).value;
+    }
+
+    const V& UpperBound(const K& key) const {
+        return tree_.find_first([&key](const K& current_key) {
+            return key < current_key;
+        }).value;
+    }
+
     void Set(const K& key, const V& value) override {
         tree_.find_value(key) = value;
     }

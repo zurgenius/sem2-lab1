@@ -137,6 +137,26 @@ const TreeEntry<K, V>& AVLTree<K, V>::find(const K& key) const {
 }
 
 template <class K, class V>
+template <class Predicate>
+const TreeEntry<K, V>& AVLTree<K, V>::find_first(Predicate predicate) const {
+    const Node* current = root_.get();
+    const Node* candidate = nullptr;
+
+    while (current) {
+        if (predicate(key_of(current->data))) {
+            candidate = current;
+            current = current->left.get();
+        } else {
+            current = current->right.get();
+        }
+    }
+    if (!candidate) {
+        throw std::out_of_range("Key not found");
+    }
+    return candidate->data;
+}
+
+template <class K, class V>
 template <class Mapped>
 std::enable_if_t<!std::is_void_v<Mapped> && std::is_same_v<Mapped, V>, Mapped>&
 AVLTree<K, V>::find_value(const K& key) {

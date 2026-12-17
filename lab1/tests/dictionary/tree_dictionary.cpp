@@ -302,3 +302,154 @@ TEST(TreeDictionary, RemoveThrowsForMissingKey) {
     EXPECT_TRUE(threw);
     EXPECT_EQ(dictionary.Get(7), "Анна");
 }
+
+TEST(TreeDictionary, LowerBoundThrowsForEmptyDictionary) {
+    //prepare
+    const TreeDictionary<int, std::string> dictionary;
+
+    bool threw = false;
+
+    //act
+    try {
+        (void)dictionary.LowerBound(8);
+    } catch (const std::out_of_range&) {
+        threw = true;
+    }
+
+    //assert
+    EXPECT_TRUE(threw);
+}
+
+TEST(TreeDictionary, LowerBoundReturnsExactValue) {
+    //prepare
+    TreeDictionary<int, std::string> dictionary;
+    dictionary.Add(8, "Анна");
+    dictionary.Add(12, "Борис");
+    dictionary.Add(20, "Вера");
+
+    //act
+    const auto& value = dictionary.LowerBound(12);
+
+    //assert
+    EXPECT_EQ(value, "Борис");
+    EXPECT_EQ(&value, &dictionary.Get(12));
+}
+
+TEST(TreeDictionary, LowerBoundFindsNextEntryWithOnlyLess) {
+    //prepare
+    struct Key {
+        int number;
+
+        bool operator<(const Key& other) const {
+            return number < other.number;
+        }
+    };
+    TreeDictionary<Key, std::string> dictionary;
+    dictionary.Add({8}, "Анна");
+    dictionary.Add({20}, "Борис");
+    dictionary.Add({12}, "Вера");
+
+    //act
+    const auto& value = dictionary.LowerBound({9});
+
+    //assert
+    EXPECT_EQ(value, "Вера");
+}
+
+TEST(TreeDictionary, LowerBoundThrowsAboveMaximum) {
+    //prepare
+    TreeDictionary<int, std::string> dictionary;
+    dictionary.Add(8, "Анна");
+    dictionary.Add(12, "Борис");
+
+    bool threw = false;
+
+    //act
+    try {
+        (void)dictionary.LowerBound(13);
+    } catch (const std::out_of_range&) {
+        threw = true;
+    }
+
+    //assert
+    EXPECT_TRUE(threw);
+}
+
+TEST(TreeDictionary, UpperBoundThrowsForEmptyDictionary) {
+    //prepare
+    const TreeDictionary<int, std::string> dictionary;
+
+    bool threw = false;
+
+    //act
+    try {
+        (void)dictionary.UpperBound(8);
+    } catch (const std::out_of_range&) {
+        threw = true;
+    }
+
+    //assert
+    EXPECT_TRUE(threw);
+}
+
+TEST(TreeDictionary, UpperBoundSkipsExactEntry) {
+    //prepare
+    TreeDictionary<int, std::string> dictionary;
+    dictionary.Add(8, "Анна");
+    dictionary.Add(12, "Борис");
+    dictionary.Add(20, "Вера");
+
+    //act
+    const auto& value = dictionary.UpperBound(12);
+
+    //assert
+    EXPECT_EQ(value, "Вера");
+}
+
+TEST(TreeDictionary, UpperBoundFindsNextEntryForMissingKey) {
+    //prepare
+    TreeDictionary<int, std::string> dictionary;
+    dictionary.Add(20, "Анна");
+    dictionary.Add(8, "Борис");
+    dictionary.Add(12, "Вера");
+    dictionary.Add(10, "Глеб");
+
+    //act
+    const auto& value = dictionary.UpperBound(9);
+
+    //assert
+    EXPECT_EQ(value, "Глеб");
+}
+
+TEST(TreeDictionary, UpperBoundReturnsMinimumBelowFirstKey) {
+    //prepare
+    TreeDictionary<int, std::string> dictionary;
+    dictionary.Add(20, "Анна");
+    dictionary.Add(12, "Борис");
+    dictionary.Add(8, "Вера");
+
+    //act
+    const auto& value = dictionary.UpperBound(2);
+
+    //assert
+    EXPECT_EQ(value, "Вера");
+}
+
+TEST(TreeDictionary, UpperBoundThrowsAtMaximum) {
+    //prepare
+    TreeDictionary<int, std::string> dictionary;
+    dictionary.Add(8, "Анна");
+    dictionary.Add(12, "Борис");
+
+    bool threw = false;
+
+    //act
+    try {
+        (void)dictionary.UpperBound(12);
+    } catch (const std::out_of_range&) {
+        threw = true;
+    }
+
+    //assert
+    EXPECT_TRUE(threw);
+}

@@ -63,6 +63,11 @@ template <class K, class V = void> class AVLTree {
     bool contains(const K& key) const;
     const Entry& find(const K& key) const;
 
+    // Первая запись с подходящим ключом. Если её нет, бросает std::out_of_range.
+    // После первого подходящего ключа условие должно выполняться для всех следующих.
+    template <class Predicate>
+    const Entry& find_first(Predicate predicate) const;
+
     template <class Mapped = V>
     std::enable_if_t<!std::is_void_v<Mapped> && std::is_same_v<Mapped, V>, Mapped>&
     find_value(const K& key);
