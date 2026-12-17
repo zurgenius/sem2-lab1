@@ -75,7 +75,7 @@ template <class K, class V = void> class AVLTree {
     std::size_t get_size() const noexcept;
     int get_height() const noexcept;
 
-    // Вызывает visit(запись, глубина) в порядке КЛП. Глубина корня равна 0.
+    // Вызывает visit(запись, глубина) в порядке КЛП.
     template <class Visitor>
     void visit_preorder(Visitor visit) const;
 
