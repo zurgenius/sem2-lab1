@@ -109,7 +109,7 @@ typename AVLTree<K, V>::Node* AVLTree<K, V>::find_node(const K& key) const {
 }
 
 template <class K, class V>
-const K& AVLTree<K, V>::key_of(const Entry& entry) {
+const K& AVLTree<K, V>::key_of(const Entry& entry) const {
     if constexpr (std::is_void_v<V>) {
         return entry;
     } else {
@@ -235,7 +235,7 @@ Accumulator AVLTree<K, V>::reduce(Reducer reduce_value, Accumulator accumulator)
 // Хелперы для балансировки
 
 template <class K, class V>
-int AVLTree<K, V>::height_of(const std::unique_ptr<Node>& node) {
+int AVLTree<K, V>::height_of(const std::unique_ptr<Node>& node) const {
     return node ? node->height : 0;
 }
 
@@ -247,7 +247,7 @@ void AVLTree<K, V>::update_height(Node& node) {
 }
 
 template <class K, class V>
-int AVLTree<K, V>::balance_factor(const Node& node) {
+int AVLTree<K, V>::balance_factor(const Node& node) const {
     return height_of(node.left) - height_of(node.right);
 }
 

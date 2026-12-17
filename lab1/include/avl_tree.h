@@ -32,18 +32,18 @@ template <class K, class V = void> class AVLTree {
     std::unique_ptr<Node> root_;
     std::size_t size_ = 0;
 
-    static const K& key_of(const Entry& entry);
+    const K& key_of(const Entry& entry) const;
     Node* find_node(const K& key) const;
     Node& node_at(const K& key) const;
 
     // Хелперы для балансировки
-    static int height_of(const std::unique_ptr<Node>& node);
-    static void update_height(Node& node);
-    static int balance_factor(const Node& node);
-    static void rotate_left(std::unique_ptr<Node>& node);
-    static void rotate_right(std::unique_ptr<Node>& node);
-    static void rebalance(std::unique_ptr<Node>& node);
-    static void rebalance_path(LinkedList<std::unique_ptr<Node>*>& path);
+    int height_of(const std::unique_ptr<Node>& node) const;
+    void update_height(Node& node);
+    int balance_factor(const Node& node) const;
+    void rotate_left(std::unique_ptr<Node>& node);
+    void rotate_right(std::unique_ptr<Node>& node);
+    void rebalance(std::unique_ptr<Node>& node);
+    void rebalance_path(LinkedList<std::unique_ptr<Node>*>& path);
 
   public:
     AVLTree() = default;
