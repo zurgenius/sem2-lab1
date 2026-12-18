@@ -26,7 +26,7 @@ AVLTree<K, V>::~AVLTree() {
 
 template <class K, class V>
     requires LessComparableKey<K>
-bool AVLTree<K, V>::insert(const Entry& entry) {
+bool AVLTree<K, V>::insert(const TreeEntry<K, V>& entry) {
     LinkedList<std::unique_ptr<Node>*> path;
     auto* link = &root_;
     const K& key = key_of(entry);
@@ -114,7 +114,7 @@ typename AVLTree<K, V>::Node* AVLTree<K, V>::find_node(const K& key) const {
 
 template <class K, class V>
     requires LessComparableKey<K>
-const K& AVLTree<K, V>::key_of(const Entry& entry) const {
+const K& AVLTree<K, V>::key_of(const TreeEntry<K, V>& entry) const {
     if constexpr (std::is_void_v<V>) {
         return entry;
     } else {
@@ -222,12 +222,12 @@ template <class Mapper>
 auto AVLTree<K, V>::map(Mapper mapper) const {
     if constexpr (std::is_void_v<V>) {
         AVLTree result;
-        visit_preorder([&](const Entry& key, int) { result.insert(mapper(key)); });
+        visit_preorder([&](const K& key, int) { result.insert(mapper(key)); });
         return result;
     } else {
         using Result = std::remove_cvref_t<decltype(mapper(std::declval<const V&>()))>;
         AVLTree<K, Result> result;
-        visit_preorder([&](const Entry& entry, int) {
+        visit_preorder([&](const TreeEntry<K, V>& entry, int) {
             result.insert({entry.key, mapper(entry.value)});
         });
         return result;
@@ -239,7 +239,7 @@ template <class K, class V>
 template <class Predicate>
 AVLTree<K, V> AVLTree<K, V>::where(Predicate predicate) const {
     AVLTree result;
-    visit_preorder([&](const Entry& entry, int) {
+    visit_preorder([&](const TreeEntry<K, V>& entry, int) {
         if (predicate(entry)) {
             result.insert(entry);
         }
@@ -251,7 +251,7 @@ template <class K, class V>
     requires LessComparableKey<K>
 template <class Reducer, class Accumulator>
 Accumulator AVLTree<K, V>::reduce(Reducer reduce_value, Accumulator accumulator) const {
-    visit_preorder([&](const Entry& entry, int) {
+    visit_preorder([&](const TreeEntry<K, V>& entry, int) {
         accumulator = reduce_value(entry, accumulator);
     });
     return accumulator;

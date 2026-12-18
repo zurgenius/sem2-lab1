@@ -24,14 +24,11 @@ concept LessComparableKey = requires(const K& a, const K& b) {
 template <class K, class V = void>
     requires LessComparableKey<K>
 class AVLTree {
-  public:
-    using Entry = TreeEntry<K, V>;
-
   private:
     struct Node {
-        explicit Node(const Entry& entry) : data(entry) {}
+        explicit Node(const TreeEntry<K, V>& entry) : data(entry) {}
 
-        Entry data;
+        TreeEntry<K, V> data;
         std::unique_ptr<Node> left;
         std::unique_ptr<Node> right;
         int height = 1;
@@ -40,7 +37,7 @@ class AVLTree {
     std::unique_ptr<Node> root_;
     std::size_t size_ = 0;
 
-    const K& key_of(const Entry& entry) const;
+    const K& key_of(const TreeEntry<K, V>& entry) const;
     Node* find_node(const K& key) const;
     Node& node_at(const K& key) const;
 
@@ -66,15 +63,15 @@ class AVLTree {
 
     ~AVLTree();
 
-    bool insert(const Entry& entry);
+    bool insert(const TreeEntry<K, V>& entry);
     bool delete_node(const K& key);
     bool contains(const K& key) const;
-    const Entry& find(const K& key) const;
+    const TreeEntry<K, V>& find(const K& key) const;
 
     // Первая запись с подходящим ключом. Если её нет, бросает std::out_of_range.
     // После первого подходящего ключа условие должно выполняться для всех следующих.
     template <class Predicate>
-    const Entry& find_first(Predicate predicate) const;
+    const TreeEntry<K, V>& find_first(Predicate predicate) const;
 
     template <class Mapped = V>
     std::enable_if_t<!std::is_void_v<Mapped> && std::is_same_v<Mapped, V>, Mapped>&
