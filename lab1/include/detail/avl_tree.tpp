@@ -6,6 +6,7 @@
 // Деструктор
 
 template <class K, class V>
+    requires LessComparableKey<K>
 AVLTree<K, V>::~AVLTree() {
     while (root_) {
         auto node = std::move(root_);
@@ -24,6 +25,7 @@ AVLTree<K, V>::~AVLTree() {
 // Основные операции дерева
 
 template <class K, class V>
+    requires LessComparableKey<K>
 bool AVLTree<K, V>::insert(const Entry& entry) {
     LinkedList<std::unique_ptr<Node>*> path;
     auto* link = &root_;
@@ -46,6 +48,7 @@ bool AVLTree<K, V>::insert(const Entry& entry) {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 bool AVLTree<K, V>::delete_node(const K& key) {
     LinkedList<std::unique_ptr<Node>*> path;
     auto* link = &root_;
@@ -92,6 +95,7 @@ bool AVLTree<K, V>::delete_node(const K& key) {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 typename AVLTree<K, V>::Node* AVLTree<K, V>::find_node(const K& key) const {
     Node* current = root_.get();
 
@@ -109,6 +113,7 @@ typename AVLTree<K, V>::Node* AVLTree<K, V>::find_node(const K& key) const {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 const K& AVLTree<K, V>::key_of(const Entry& entry) const {
     if constexpr (std::is_void_v<V>) {
         return entry;
@@ -118,6 +123,7 @@ const K& AVLTree<K, V>::key_of(const Entry& entry) const {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 typename AVLTree<K, V>::Node& AVLTree<K, V>::node_at(const K& key) const {
     auto* node = find_node(key);
     if (!node) {
@@ -127,16 +133,19 @@ typename AVLTree<K, V>::Node& AVLTree<K, V>::node_at(const K& key) const {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 bool AVLTree<K, V>::contains(const K& key) const {
     return find_node(key) != nullptr;
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 const TreeEntry<K, V>& AVLTree<K, V>::find(const K& key) const {
     return node_at(key).data;
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 template <class Predicate>
 const TreeEntry<K, V>& AVLTree<K, V>::find_first(Predicate predicate) const {
     const Node* current = root_.get();
@@ -157,6 +166,7 @@ const TreeEntry<K, V>& AVLTree<K, V>::find_first(Predicate predicate) const {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 template <class Mapped>
 std::enable_if_t<!std::is_void_v<Mapped> && std::is_same_v<Mapped, V>, Mapped>&
 AVLTree<K, V>::find_value(const K& key) {
@@ -164,16 +174,19 @@ AVLTree<K, V>::find_value(const K& key) {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 std::size_t AVLTree<K, V>::get_size() const noexcept {
     return size_;
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 int AVLTree<K, V>::get_height() const noexcept {
     return height_of(root_);
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 template <class Visitor>
 void AVLTree<K, V>::visit_preorder(Visitor visit) const {
     if (!root_) {
@@ -204,6 +217,7 @@ void AVLTree<K, V>::visit_preorder(Visitor visit) const {
 // Функции высшего порядка
 
 template <class K, class V>
+    requires LessComparableKey<K>
 template <class Mapper>
 AVLTree<K, V> AVLTree<K, V>::map(Mapper mapper) const {
     AVLTree result;
@@ -212,6 +226,7 @@ AVLTree<K, V> AVLTree<K, V>::map(Mapper mapper) const {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 template <class Predicate>
 AVLTree<K, V> AVLTree<K, V>::where(Predicate predicate) const {
     AVLTree result;
@@ -224,6 +239,7 @@ AVLTree<K, V> AVLTree<K, V>::where(Predicate predicate) const {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 template <class Reducer, class Accumulator>
 Accumulator AVLTree<K, V>::reduce(Reducer reduce_value, Accumulator accumulator) const {
     visit_preorder([&](const Entry& entry, int) {
@@ -235,11 +251,13 @@ Accumulator AVLTree<K, V>::reduce(Reducer reduce_value, Accumulator accumulator)
 // Хелперы для балансировки
 
 template <class K, class V>
+    requires LessComparableKey<K>
 int AVLTree<K, V>::height_of(const std::unique_ptr<Node>& node) const {
     return node ? node->height : 0;
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 void AVLTree<K, V>::update_height(Node& node) {
     const int left_height = height_of(node.left);
     const int right_height = height_of(node.right);
@@ -247,11 +265,13 @@ void AVLTree<K, V>::update_height(Node& node) {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 int AVLTree<K, V>::balance_factor(const Node& node) const {
     return height_of(node.left) - height_of(node.right);
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 void AVLTree<K, V>::rotate_left(std::unique_ptr<Node>& node) {
     auto right = std::move(node->right);
     node->right = std::move(right->left);
@@ -262,6 +282,7 @@ void AVLTree<K, V>::rotate_left(std::unique_ptr<Node>& node) {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 void AVLTree<K, V>::rotate_right(std::unique_ptr<Node>& node) {
     auto left = std::move(node->left);
     node->left = std::move(left->right);
@@ -272,6 +293,7 @@ void AVLTree<K, V>::rotate_right(std::unique_ptr<Node>& node) {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 void AVLTree<K, V>::rebalance(std::unique_ptr<Node>& node) {
     update_height(*node);
     const int balance = balance_factor(*node);
@@ -289,6 +311,7 @@ void AVLTree<K, V>::rebalance(std::unique_ptr<Node>& node) {
 }
 
 template <class K, class V>
+    requires LessComparableKey<K>
 void AVLTree<K, V>::rebalance_path(LinkedList<std::unique_ptr<Node>*>& path) {
     while (path.get_length() > 0) {
         auto* link = path.get_first();

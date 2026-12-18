@@ -2,6 +2,7 @@
 
 #include "linked_list.h"
 
+#include <concepts>
 #include <cstddef>
 #include <memory>
 #include <type_traits>
@@ -15,7 +16,14 @@ template <class K, class V> struct KeyValue {
 template <class K, class V>
 using TreeEntry = std::conditional_t<std::is_void_v<V>, K, KeyValue<K, V>>;
 
-template <class K, class V = void> class AVLTree {
+template <class K>
+concept LessComparableKey = requires(const K& a, const K& b) {
+    { a < b } -> std::convertible_to<bool>;
+};
+
+template <class K, class V = void>
+    requires LessComparableKey<K>
+class AVLTree {
   public:
     using Entry = TreeEntry<K, V>;
 
