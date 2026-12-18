@@ -188,7 +188,7 @@ struct DictionaryPanel {
         ImGui::SameLine();
         ImGui::BeginChild("view", ImVec2(0, 0), true);
         const Dictionary& entries = *dictionary;
-        ImGui::Text("Записей: %d", entries.GetCount());
+        ImGui::Text("Записей: %zu", entries.GetCount());
         ImGui::Separator();
         ImGui::Text("Запись по ключу %d", key);
         if (entries.ContainsKey(key)) {

@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -12,10 +13,10 @@ TEST(TreeDictionary, GetCountReturnsZeroForEmptyDictionary) {
     TreeDictionary<int, std::string> dictionary;
 
     //act
-    const int count = dictionary.GetCount();
+    const std::size_t count = dictionary.GetCount();
 
     //assert
-    EXPECT_EQ(count, 0);
+    EXPECT_EQ(count, 0U);
 }
 
 TEST(TreeDictionary, GetCountCountsDistinctKeys) {
@@ -25,10 +26,10 @@ TEST(TreeDictionary, GetCountCountsDistinctKeys) {
     dictionary.Add(2, "Борис");
 
     //act
-    const int count = dictionary.GetCount();
+    const std::size_t count = dictionary.GetCount();
 
     //assert
-    EXPECT_EQ(count, 2);
+    EXPECT_EQ(count, 2U);
 }
 
 TEST(TreeDictionary, GetCountCountsAListAsOneEntry) {
@@ -37,10 +38,10 @@ TEST(TreeDictionary, GetCountCountsAListAsOneEntry) {
     dictionary.Add(7, {42, 87, 103});
 
     //act
-    const int count = dictionary.GetCount();
+    const std::size_t count = dictionary.GetCount();
 
     //assert
-    EXPECT_EQ(count, 1);
+    EXPECT_EQ(count, 1U);
 }
 
 TEST(TreeDictionary, GetCountCountsEntriesAfterRemoval) {
@@ -51,32 +52,32 @@ TEST(TreeDictionary, GetCountCountsEntriesAfterRemoval) {
     dictionary.Remove(1);
 
     //act
-    const int count = dictionary.GetCount();
+    const std::size_t count = dictionary.GetCount();
 
     //assert
-    EXPECT_EQ(count, 1);
+    EXPECT_EQ(count, 1U);
 }
 
-TEST(TreeDictionary, GetCapacityReturnsIntLimitForEmptyDictionary) {
+TEST(TreeDictionary, GetCapacityReturnsSizeLimitForEmptyDictionary) {
     //prepare
     TreeDictionary<int, std::string> dictionary;
 
     //act
-    const int capacity = dictionary.GetCapacity();
+    const std::size_t capacity = dictionary.GetCapacity();
 
     //assert
-    EXPECT_EQ(capacity, std::numeric_limits<int>::max());
+    EXPECT_EQ(capacity, std::numeric_limits<std::size_t>::max());
 }
 
 TEST(TreeDictionary, GetCapacityReturnsSameLimitAfterAdditions) {
     //prepare
     TreeDictionary<int, std::string> dictionary;
-    const int initial_capacity = dictionary.GetCapacity();
+    const std::size_t initial_capacity = dictionary.GetCapacity();
     dictionary.Add(1, "Анна");
     dictionary.Add(2, "Борис");
 
     //act
-    const int capacity = dictionary.GetCapacity();
+    const std::size_t capacity = dictionary.GetCapacity();
 
     //assert
     EXPECT_EQ(capacity, initial_capacity);
@@ -129,7 +130,7 @@ TEST(TreeDictionary, AddStoresFirstEntryThroughInterface) {
 
     //assert
     EXPECT_EQ(dictionary.Get(7), "Анна");
-    EXPECT_EQ(dictionary.GetCount(), 1);
+    EXPECT_EQ(dictionary.GetCount(), 1U);
 }
 
 TEST(TreeDictionary, AddKeepsEarlierEntryWhenAddingSecondKey) {
@@ -161,7 +162,7 @@ TEST(TreeDictionary, AddRejectsDuplicateAndPreservesValue) {
     //assert
     EXPECT_TRUE(threw);
     EXPECT_EQ(dictionary.Get(1), "Анна");
-    EXPECT_EQ(dictionary.GetCount(), 1);
+    EXPECT_EQ(dictionary.GetCount(), 1U);
 }
 
 TEST(TreeDictionary, AddDistinguishesSameSurnameWithDifferentYears) {
@@ -212,7 +213,7 @@ TEST(TreeDictionary, SetReplacesValueThroughInterface) {
 
     //assert
     EXPECT_EQ(dictionary.Get(7), "Борис");
-    EXPECT_EQ(dictionary.GetCount(), 1);
+    EXPECT_EQ(dictionary.GetCount(), 1U);
 }
 
 TEST(TreeDictionary, SetReplacesListAsOneValue) {
@@ -225,7 +226,7 @@ TEST(TreeDictionary, SetReplacesListAsOneValue) {
 
     //assert
     EXPECT_EQ(dictionary.Get("Петров"), (std::vector<int>{87, 103}));
-    EXPECT_EQ(dictionary.GetCount(), 1);
+    EXPECT_EQ(dictionary.GetCount(), 1U);
 }
 
 TEST(TreeDictionary, SetThrowsForMissingKey) {
@@ -266,7 +267,7 @@ TEST(TreeDictionary, RemoveDeletesOnlyEntry) {
 
     //assert
     EXPECT_FALSE(dictionary.ContainsKey(7));
-    EXPECT_EQ(dictionary.GetCount(), 0);
+    EXPECT_EQ(dictionary.GetCount(), 0U);
 }
 
 TEST(TreeDictionary, RemovePreservesOtherEntries) {

@@ -3,6 +3,7 @@
 #include "avl_tree.h"
 #include "idictionary.h"
 
+#include <cstddef>
 #include <limits>
 #include <stdexcept>
 
@@ -11,12 +12,12 @@ template <class K, class V> class TreeDictionary : public IDictionary<K, V> {
     AVLTree<K, V> tree_;
 
   public:
-    int GetCount() const override {
-        return static_cast<int>(tree_.get_size());
+    std::size_t GetCount() const override {
+        return tree_.get_size();
     }
 
-    int GetCapacity() const override {
-        return std::numeric_limits<int>::max();
+    std::size_t GetCapacity() const override {
+        return std::numeric_limits<std::size_t>::max();
     }
 
     bool ContainsKey(const K& key) const override {
