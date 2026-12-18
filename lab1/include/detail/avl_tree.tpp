@@ -219,10 +219,19 @@ void AVLTree<K, V>::visit_preorder(Visitor visit) const {
 template <class K, class V>
     requires LessComparableKey<K>
 template <class Mapper>
-AVLTree<K, V> AVLTree<K, V>::map(Mapper mapper) const {
-    AVLTree result;
-    visit_preorder([&](const Entry& entry, int) { result.insert(mapper(entry)); });
-    return result;
+auto AVLTree<K, V>::map(Mapper mapper) const {
+    if constexpr (std::is_void_v<V>) {
+        AVLTree result;
+        visit_preorder([&](const Entry& key, int) { result.insert(mapper(key)); });
+        return result;
+    } else {
+        using Result = std::remove_cvref_t<decltype(mapper(std::declval<const V&>()))>;
+        AVLTree<K, Result> result;
+        visit_preorder([&](const Entry& entry, int) {
+            result.insert({entry.key, mapper(entry.value)});
+        });
+        return result;
+    }
 }
 
 template <class K, class V>

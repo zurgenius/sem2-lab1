@@ -87,8 +87,9 @@ class AVLTree {
     template <class Visitor>
     void visit_preorder(Visitor visit) const;
 
+    // Функция получает значение записи или ключ в дереве без значений.
     template <class Mapper>
-    AVLTree map(Mapper mapper) const;
+    auto map(Mapper mapper) const;
 
     template <class Reducer, class Accumulator>
     Accumulator reduce(Reducer reduce_value, Accumulator accumulator) const;

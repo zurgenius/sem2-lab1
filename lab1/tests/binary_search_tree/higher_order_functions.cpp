@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <string>
+#include <type_traits>
 #include <vector>
 
 TEST(AVLTreeHigherOrderFunctions, MapReturnsEmptyTreeForEmptyInput) {
@@ -57,35 +58,32 @@ TEST(AVLTreeHigherOrderFunctions, MapMergesEquivalentKeys) {
     EXPECT_TRUE(result.contains(9));
 }
 
-TEST(AVLTreeHigherOrderFunctions, MapTransformsDictionaryEntry) {
+TEST(AVLTreeHigherOrderFunctions, MapChangesDictionaryValueTypeAndKeepsKey) {
     //prepare
-    AVLTree<int, std::string> tree;
-    tree.insert({2, "A"});
+    AVLTree<int, int> tree;
+    tree.insert({7, 1});
 
     //act
-    const auto result = tree.map([](const auto& entry) {
-        return KeyValue<int, std::string>{entry.key + 1, entry.value + "!"};
-    });
+    const auto result = tree.map([](int value) { return value == 1 ? 'A' : 'B'; });
 
     //assert
-    EXPECT_FALSE(result.contains(2));
-    EXPECT_EQ(result.find(3).value, "A!");
+    static_assert(std::is_same_v<decltype(result), const AVLTree<int, char>>);
+    EXPECT_EQ(result.find(7).value, 'A');
 }
 
-TEST(AVLTreeHigherOrderFunctions, MapKeepsFirstDictionaryValueOnCollision) {
+TEST(AVLTreeHigherOrderFunctions, MapKeepsDistinctKeysWithEqualValues) {
     //prepare
     AVLTree<int, std::string> tree;
     tree.insert({2, "A"});
     tree.insert({1, "B"});
 
     //act
-    const auto result = tree.map([](const auto& entry) {
-        return KeyValue<int, std::string>{1, entry.value};
-    });
+    const auto result = tree.map([](const std::string&) { return std::string{"X"}; });
 
     //assert
-    EXPECT_EQ(result.get_size(), 1U);
-    EXPECT_EQ(result.find(1).value, "A");
+    EXPECT_EQ(result.get_size(), 2U);
+    EXPECT_EQ(result.find(1).value, "X");
+    EXPECT_EQ(result.find(2).value, "X");
 }
 
 TEST(AVLTreeHigherOrderFunctions, MapBuildsBalancedTree) {
@@ -106,9 +104,7 @@ TEST(AVLTreeHigherOrderFunctions, MapLeavesInputValuesIntact) {
     tree.insert({2, "A"});
 
     //act
-    const auto result = tree.map([](const auto& entry) {
-        return KeyValue<int, std::string>{entry.key, entry.value + "!"};
-    });
+    const auto result = tree.map([](const std::string& value) { return value + "!"; });
 
     //assert
     EXPECT_EQ(tree.find(2).value, "A");
