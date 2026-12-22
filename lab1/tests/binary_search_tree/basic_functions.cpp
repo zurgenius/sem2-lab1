@@ -387,10 +387,11 @@ TEST(AVLTreeBasicFunctions, FindThrowsForMissingKey) {
 TEST(AVLTreeBasicFunctions, FindReturnsDictionaryEntry) {
     //prepare
     AVLTree<int, std::string> tree;
-    tree.insert({42, "Анна"});
+    const AVLTree<int, std::string>::KeyValue inserted{42, "Анна"};
+    tree.insert(inserted);
 
     //act
-    const auto& entry = tree.find(42);
+    const AVLTree<int, std::string>::KeyValue& entry = tree.find(42);
 
     //assert
     EXPECT_EQ(entry.key, 42);

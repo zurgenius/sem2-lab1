@@ -26,7 +26,7 @@ AVLTree<K, V>::~AVLTree() {
 
 template <class K, class V>
     requires LessComparableKey<K>
-bool AVLTree<K, V>::insert(const TreeEntry<K, V>& entry) {
+bool AVLTree<K, V>::insert(const TreeEntry& entry) {
     LinkedList<std::unique_ptr<Node>*> path;
     auto* link = &root_;
     const K& key = key_of(entry);
@@ -114,7 +114,7 @@ typename AVLTree<K, V>::Node* AVLTree<K, V>::find_node(const K& key) const {
 
 template <class K, class V>
     requires LessComparableKey<K>
-const K& AVLTree<K, V>::key_of(const TreeEntry<K, V>& entry) const {
+const K& AVLTree<K, V>::key_of(const TreeEntry& entry) const {
     if constexpr (std::is_void_v<V>) {
         return entry;
     } else {
@@ -140,14 +140,14 @@ bool AVLTree<K, V>::contains(const K& key) const {
 
 template <class K, class V>
     requires LessComparableKey<K>
-const TreeEntry<K, V>& AVLTree<K, V>::find(const K& key) const {
+auto AVLTree<K, V>::find(const K& key) const -> const TreeEntry& {
     return node_at(key).data;
 }
 
 template <class K, class V>
     requires LessComparableKey<K>
 template <class Predicate>
-const TreeEntry<K, V>& AVLTree<K, V>::find_first(Predicate predicate) const {
+auto AVLTree<K, V>::find_first(Predicate predicate) const -> const TreeEntry& {
     const Node* current = root_.get();
     const Node* candidate = nullptr;
 
@@ -219,19 +219,22 @@ void AVLTree<K, V>::visit_preorder(Visitor visit) const {
 template <class K, class V>
     requires LessComparableKey<K>
 template <class Mapper>
-auto AVLTree<K, V>::map(Mapper mapper) const {
-    if constexpr (std::is_void_v<V>) {
-        AVLTree result;
-        visit_preorder([&](const K& key, int) { result.insert(mapper(key)); });
-        return result;
-    } else {
-        using Result = decltype(mapper(std::declval<const V&>()));
-        AVLTree<K, Result> result;
-        visit_preorder([&](const TreeEntry<K, V>& entry, int) {
-            result.insert({entry.key, mapper(entry.value)});
-        });
-        return result;
-    }
+AVLTree<K, V> AVLTree<K, V>::map(Mapper mapper) const requires std::is_void_v<V> {
+    AVLTree<K, V> result;
+    visit_preorder([&](const K& key, int) { result.insert(mapper(key)); });
+    return result;
+}
+
+template <class K, class V>
+    requires LessComparableKey<K>
+template <class Mapper>
+auto AVLTree<K, V>::map(Mapper mapper) const requires (!std::is_void_v<V>) {
+    using Result = decltype(mapper(std::declval<const V&>()));
+    AVLTree<K, Result> result;
+    visit_preorder([&](const TreeEntry& entry, int) {
+        result.insert({entry.key, mapper(entry.value)});
+    });
+    return result;
 }
 
 template <class K, class V>
@@ -239,7 +242,7 @@ template <class K, class V>
 template <class Predicate>
 AVLTree<K, V> AVLTree<K, V>::where(Predicate predicate) const {
     AVLTree result;
-    visit_preorder([&](const TreeEntry<K, V>& entry, int) {
+    visit_preorder([&](const TreeEntry& entry, int) {
         if (predicate(entry)) {
             result.insert(entry);
         }
@@ -251,7 +254,7 @@ template <class K, class V>
     requires LessComparableKey<K>
 template <class Reducer, class Accumulator>
 Accumulator AVLTree<K, V>::reduce(Reducer reduce_value, Accumulator accumulator) const {
-    visit_preorder([&](const TreeEntry<K, V>& entry, int) {
+    visit_preorder([&](const TreeEntry& entry, int) {
         accumulator = reduce_value(entry, accumulator);
     });
     return accumulator;

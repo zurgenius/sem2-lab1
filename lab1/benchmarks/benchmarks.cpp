@@ -9,6 +9,7 @@
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -20,8 +21,8 @@ const char* avl_model = "AVLTree";
 const char* control_model = "Контрольный цикл";
 
 struct Input {
-    std::vector<KeyValue<int, int>> entries;
-    std::vector<KeyValue<int, int>> updates;
+    std::vector<std::pair<int, int>> entries;
+    std::vector<std::pair<int, int>> updates;
     std::vector<int> erase_order;
     std::vector<int> hits;
     std::vector<int> misses;
@@ -68,20 +69,20 @@ void check(bool matches, const char* operation) {
 }
 
 void fill(TreeDictionary<int, int>& dictionary, const Input& input) {
-    for (const KeyValue<int, int>& entry : input.entries) {
-        dictionary.Add(entry.key, entry.value);
+    for (const std::pair<int, int>& entry : input.entries) {
+        dictionary.Add(entry.first, entry.second);
     }
 }
 
 void fill(std::map<int, int>& dictionary, const Input& input) {
-    for (const KeyValue<int, int>& entry : input.entries) {
-        dictionary.emplace(entry.key, entry.value);
+    for (const std::pair<int, int>& entry : input.entries) {
+        dictionary.emplace(entry.first, entry.second);
     }
 }
 
 void fill(AVLTree<int>& tree, const Input& input) {
-    for (const KeyValue<int, int>& entry : input.entries) {
-        tree.insert(entry.key);
+    for (const std::pair<int, int>& entry : input.entries) {
+        tree.insert(entry.first);
     }
 }
 
@@ -89,14 +90,14 @@ double add_dictionary(const Input& input) {
     TreeDictionary<int, int> dictionary;
     Timer timer;
     timer.start();
-    for (const KeyValue<int, int>& entry : input.entries) {
-        dictionary.Add(entry.key, entry.value);
+    for (const std::pair<int, int>& entry : input.entries) {
+        dictionary.Add(entry.first, entry.second);
     }
     double time = timer.stop();
 
     check(dictionary.GetCount() == input.entries.size(), "TreeDictionary::Add");
-    for (const KeyValue<int, int>& entry : input.entries) {
-        check(dictionary.Get(entry.key) == entry.value, "TreeDictionary::Add");
+    for (const std::pair<int, int>& entry : input.entries) {
+        check(dictionary.Get(entry.first) == entry.second, "TreeDictionary::Add");
     }
     return time;
 }
@@ -105,14 +106,14 @@ double add_map(const Input& input) {
     std::map<int, int> dictionary;
     Timer timer;
     timer.start();
-    for (const KeyValue<int, int>& entry : input.entries) {
-        dictionary.emplace(entry.key, entry.value);
+    for (const std::pair<int, int>& entry : input.entries) {
+        dictionary.emplace(entry.first, entry.second);
     }
     double time = timer.stop();
 
     check(dictionary.size() == input.entries.size(), "std::map::emplace");
-    for (const KeyValue<int, int>& entry : input.entries) {
-        check(dictionary.at(entry.key) == entry.value, "std::map::emplace");
+    for (const std::pair<int, int>& entry : input.entries) {
+        check(dictionary.at(entry.first) == entry.second, "std::map::emplace");
     }
     return time;
 }
@@ -198,14 +199,14 @@ double set_dictionary(const Input& input) {
     fill(dictionary, input);
     Timer timer;
     timer.start();
-    for (const KeyValue<int, int>& entry : input.updates) {
-        dictionary.Set(entry.key, entry.value);
+    for (const std::pair<int, int>& entry : input.updates) {
+        dictionary.Set(entry.first, entry.second);
     }
     double time = timer.stop();
 
     check(dictionary.GetCount() == input.entries.size(), "TreeDictionary::Set");
-    for (const KeyValue<int, int>& entry : input.updates) {
-        check(dictionary.Get(entry.key) == entry.value, "TreeDictionary::Set");
+    for (const std::pair<int, int>& entry : input.updates) {
+        check(dictionary.Get(entry.first) == entry.second, "TreeDictionary::Set");
     }
     return time;
 }
@@ -215,14 +216,14 @@ double set_map(const Input& input) {
     fill(dictionary, input);
     Timer timer;
     timer.start();
-    for (const KeyValue<int, int>& entry : input.updates) {
-        dictionary.at(entry.key) = entry.value;
+    for (const std::pair<int, int>& entry : input.updates) {
+        dictionary.at(entry.first) = entry.second;
     }
     double time = timer.stop();
 
     check(dictionary.size() == input.entries.size(), "std::map::at с присваиванием");
-    for (const KeyValue<int, int>& entry : input.updates) {
-        check(dictionary.at(entry.key) == entry.value, "std::map::at с присваиванием");
+    for (const std::pair<int, int>& entry : input.updates) {
+        check(dictionary.at(entry.first) == entry.second, "std::map::at с присваиванием");
     }
     return time;
 }
@@ -387,8 +388,8 @@ double map_tree(const Input& input) {
     AVLTree<int> result = tree.map(increment);
     double time = timer.stop();
 
-    for (const KeyValue<int, int>& entry : input.entries) {
-        check(result.contains(entry.key + 1), "AVLTree::map");
+    for (const std::pair<int, int>& entry : input.entries) {
+        check(result.contains(entry.first + 1), "AVLTree::map");
     }
     check(result.get_size() == input.entries.size(), "AVLTree::map");
     return time;
@@ -403,8 +404,8 @@ double where_tree(const Input& input) {
     AVLTree<int> result = tree.where(matches);
     double time = timer.stop();
 
-    for (const KeyValue<int, int>& entry : input.entries) {
-        check(result.contains(entry.key) == matches(entry.key), "AVLTree::where");
+    for (const std::pair<int, int>& entry : input.entries) {
+        check(result.contains(entry.first) == matches(entry.first), "AVLTree::where");
     }
     check(result.get_size() == (input.entries.size() + 1) / 2, "AVLTree::where");
     return time;

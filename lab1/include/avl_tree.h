@@ -8,14 +8,6 @@
 #include <type_traits>
 #include <utility>
 
-template <class K, class V> struct KeyValue {
-    K key;
-    V value;
-};
-
-template <class K, class V>
-using TreeEntry = std::conditional_t<std::is_void_v<V>, K, KeyValue<K, V>>;
-
 template <class K>
 concept LessComparableKey = requires(const K& a, const K& b) {
     { a < b } -> std::convertible_to<bool>;
@@ -24,11 +16,19 @@ concept LessComparableKey = requires(const K& a, const K& b) {
 template <class K, class V = void>
     requires LessComparableKey<K>
 class AVLTree {
-  private:
-    struct Node {
-        explicit Node(const TreeEntry<K, V>& entry) : data(entry) {}
+  public:
+    struct KeyValue {
+        K key;
+        V value;
+    };
 
-        TreeEntry<K, V> data;
+  private:
+    using TreeEntry = std::conditional_t<std::is_void_v<V>, K, KeyValue>;
+
+    struct Node {
+        explicit Node(const TreeEntry& entry) : data(entry) {}
+
+        TreeEntry data;
         std::unique_ptr<Node> left;
         std::unique_ptr<Node> right;
         int height = 1;
@@ -37,7 +37,7 @@ class AVLTree {
     std::unique_ptr<Node> root_;
     std::size_t size_ = 0;
 
-    const K& key_of(const TreeEntry<K, V>& entry) const;
+    const K& key_of(const TreeEntry& entry) const;
     Node* find_node(const K& key) const;
     Node& node_at(const K& key) const;
 
@@ -63,15 +63,15 @@ class AVLTree {
 
     ~AVLTree();
 
-    bool insert(const TreeEntry<K, V>& entry);
+    bool insert(const TreeEntry& entry);
     bool delete_node(const K& key);
     bool contains(const K& key) const;
-    const TreeEntry<K, V>& find(const K& key) const;
+    const TreeEntry& find(const K& key) const;
 
     // Первая запись с подходящим ключом. Если её нет, бросает std::out_of_range.
     // После первого подходящего ключа условие должно выполняться для всех следующих.
     template <class Predicate>
-    const TreeEntry<K, V>& find_first(Predicate predicate) const;
+    const TreeEntry& find_first(Predicate predicate) const;
 
     template <class Mapped = V>
     std::enable_if_t<!std::is_void_v<Mapped> && std::is_same_v<Mapped, V>, Mapped>&
@@ -84,9 +84,14 @@ class AVLTree {
     template <class Visitor>
     void visit_preorder(Visitor visit) const;
 
-    // Функция получает значение записи или ключ в дереве без значений.
+    // Преобразует ключи и сохраняет тип K.
     template <class Mapper>
-    auto map(Mapper mapper) const;
+    AVLTree<K, V> map(Mapper mapper) const requires std::is_void_v<V>;
+
+    // Сохраняет ключи. Тип результата функции становится типом значения.
+    // Если функция вернула ссылку, объект должен оставаться живым при её использовании.
+    template <class Mapper>
+    auto map(Mapper mapper) const requires (!std::is_void_v<V>);
 
     template <class Reducer, class Accumulator>
     Accumulator reduce(Reducer reduce_value, Accumulator accumulator) const;
