@@ -37,7 +37,8 @@ class AVLTree {
     std::unique_ptr<Node> root_;
     std::size_t size_ = 0;
 
-    const K& key_of(const TreeEntry& entry) const;
+    const K& key_of(const TreeEntry& entry) const requires std::is_void_v<V>;
+    const K& key_of(const TreeEntry& entry) const requires (!std::is_void_v<V>);
     Node* find_node(const K& key) const;
     Node& node_at(const K& key) const;
 

@@ -114,12 +114,14 @@ typename AVLTree<K, V>::Node* AVLTree<K, V>::find_node(const K& key) const {
 
 template <class K, class V>
     requires LessComparableKey<K>
-const K& AVLTree<K, V>::key_of(const TreeEntry& entry) const {
-    if constexpr (std::is_void_v<V>) {
-        return entry;
-    } else {
-        return entry.key;
-    }
+const K& AVLTree<K, V>::key_of(const TreeEntry& entry) const requires std::is_void_v<V> {
+    return entry;
+}
+
+template <class K, class V>
+    requires LessComparableKey<K>
+const K& AVLTree<K, V>::key_of(const TreeEntry& entry) const requires (!std::is_void_v<V>) {
+    return entry.key;
 }
 
 template <class K, class V>
