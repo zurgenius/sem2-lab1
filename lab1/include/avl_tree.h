@@ -73,9 +73,7 @@ class AVLTree {
     template <class Predicate>
     const TreeEntry& find_first(Predicate predicate) const;
 
-    template <class Mapped = V>
-    std::enable_if_t<!std::is_void_v<Mapped> && std::is_same_v<Mapped, V>, Mapped>&
-    find_value(const K& key);
+    auto& find_value(const K& key) requires (!std::is_void_v<V>);
 
     std::size_t get_size() const noexcept;
     int get_height() const noexcept;

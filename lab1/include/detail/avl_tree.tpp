@@ -140,14 +140,14 @@ bool AVLTree<K, V>::contains(const K& key) const {
 
 template <class K, class V>
     requires LessComparableKey<K>
-auto AVLTree<K, V>::find(const K& key) const -> const TreeEntry& {
+const typename AVLTree<K, V>::TreeEntry& AVLTree<K, V>::find(const K& key) const {
     return node_at(key).data;
 }
 
 template <class K, class V>
     requires LessComparableKey<K>
 template <class Predicate>
-auto AVLTree<K, V>::find_first(Predicate predicate) const -> const TreeEntry& {
+const typename AVLTree<K, V>::TreeEntry& AVLTree<K, V>::find_first(Predicate predicate) const {
     const Node* current = root_.get();
     const Node* candidate = nullptr;
 
@@ -167,9 +167,7 @@ auto AVLTree<K, V>::find_first(Predicate predicate) const -> const TreeEntry& {
 
 template <class K, class V>
     requires LessComparableKey<K>
-template <class Mapped>
-std::enable_if_t<!std::is_void_v<Mapped> && std::is_same_v<Mapped, V>, Mapped>&
-AVLTree<K, V>::find_value(const K& key) {
+auto& AVLTree<K, V>::find_value(const K& key) requires (!std::is_void_v<V>) {
     return node_at(key).data.value;
 }
 
