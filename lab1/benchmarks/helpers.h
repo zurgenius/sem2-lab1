@@ -1,25 +1,36 @@
 #pragma once
 
-#include "timing.h"
+#include "idictionary.h"
 
-#include <algorithm>
-#include <string>
+#include <chrono>
+#include <cstddef>
 #include <vector>
 
-struct Measurement {
-    std::string operation;
-    int count;
-    double median_ms;
-    double minimum_ms;
-    double maximum_ms;
+class Timer {
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point started_;
+
+  public:
+    void start() { started_ = Clock::now(); }
+
+    double stop() const {
+        return std::chrono::duration<double, std::nano>(Clock::now() - started_).count();
+    }
 };
 
-template <class Action> Measurement measure(const char* operation, int count, int repeats, Action action) {
-    std::vector<double> samples;
-    for (int run = 0; run < repeats; ++run) {
-        samples.push_back(action());
-    }
-    std::sort(samples.begin(), samples.end());
-    return {operation, count, samples[samples.size() / 2], samples.front(), samples.back()};
-}
+struct Measurement {
+    const char* operation;
+    const char* model;
+    int count;
+    std::size_t operations;
+    double median_ns;
+    double minimum_ns;
+    double maximum_ns;
+};
+
+// Раздельная компиляция сохраняет обращения к данным внутри коротких замеров.
+void keep_address(const void* address);
+const IDictionary<int, int>& dictionary_interface(const IDictionary<int, int>& dictionary);
+
+std::vector<Measurement> run_benchmarks();
 

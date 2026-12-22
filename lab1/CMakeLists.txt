@@ -6,9 +6,11 @@ if(LAB1_ENABLE_WERROR)
     target_compile_options(lab1_core INTERFACE -Werror)
 endif()
 
-add_executable(lab1_benchmark benchmarks/benchmark.cpp)
-set_target_properties(lab1_benchmark PROPERTIES OUTPUT_NAME bst_benchmark)
-target_include_directories(lab1_benchmark PRIVATE "${PROJECT_SOURCE_DIR}/common")
+add_executable(lab1_benchmark benchmarks/start_benchs.cpp benchmarks/benchmarks.cpp)
+set_target_properties(lab1_benchmark PROPERTIES
+    OUTPUT_NAME bst_benchmark
+    INTERPROCEDURAL_OPTIMIZATION FALSE
+    INTERPROCEDURAL_OPTIMIZATION_RELEASE FALSE)
 target_link_libraries(lab1_benchmark PRIVATE lab1_core)
 
 if(BUILD_TESTING)

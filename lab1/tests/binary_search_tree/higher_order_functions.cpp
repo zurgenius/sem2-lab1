@@ -71,6 +71,51 @@ TEST(AVLTreeHigherOrderFunctions, MapChangesDictionaryValueTypeAndKeepsKey) {
     EXPECT_EQ(result.find(7).value, 'A');
 }
 
+TEST(AVLTreeHigherOrderFunctions, MapKeepsConstValueType) {
+    //prepare
+    AVLTree<int, int> tree;
+    tree.insert({7, 42});
+
+    //act
+    auto result = tree.map([](int value) -> const std::string {
+        return std::to_string(value);
+    });
+
+    //assert
+    static_assert(std::is_same_v<decltype(result), AVLTree<int, const std::string>>);
+    static_assert(std::is_same_v<decltype(result.find_value(7)), const std::string&>);
+    EXPECT_EQ(result.find_value(7), "42");
+}
+
+TEST(AVLTreeHigherOrderFunctions, MapKeepsReferenceToInputValue) {
+    //prepare
+    AVLTree<int, std::string> tree;
+    tree.insert({7, "A"});
+
+    //act
+    auto result = tree.map([](const std::string& value) -> const std::string& {
+        return value;
+    });
+
+    //assert
+    static_assert(std::is_same_v<decltype(result), AVLTree<int, const std::string&>>);
+    EXPECT_EQ(&result.find_value(7), &tree.find(7).value);
+}
+
+TEST(AVLTreeHigherOrderFunctions, MapKeepsMutableReferenceToExternalValue) {
+    //prepare
+    std::string value = "A";
+    AVLTree<int, int> tree;
+    tree.insert({7, 1});
+
+    //act
+    auto result = tree.map([&value](int) -> std::string& { return value; });
+
+    //assert
+    static_assert(std::is_same_v<decltype(result), AVLTree<int, std::string&>>);
+    EXPECT_EQ(&result.find_value(7), &value);
+}
+
 TEST(AVLTreeHigherOrderFunctions, MapKeepsDistinctKeysWithEqualValues) {
     //prepare
     AVLTree<int, std::string> tree;

@@ -225,7 +225,7 @@ auto AVLTree<K, V>::map(Mapper mapper) const {
         visit_preorder([&](const K& key, int) { result.insert(mapper(key)); });
         return result;
     } else {
-        using Result = std::remove_cvref_t<decltype(mapper(std::declval<const V&>()))>;
+        using Result = decltype(mapper(std::declval<const V&>()));
         AVLTree<K, Result> result;
         visit_preorder([&](const TreeEntry<K, V>& entry, int) {
             result.insert({entry.key, mapper(entry.value)});

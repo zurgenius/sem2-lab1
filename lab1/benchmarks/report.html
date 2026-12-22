@@ -1,28 +1,164 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Бенчмарки AVL-дерева</title>
-<style>
-body { font: 16px system-ui,sans-serif; max-width: 75rem; margin: 3rem auto; padding: 0 1rem; background: #f6f5f1; color: #1f2933; }
-h1 { margin-bottom: .3em } p { line-height: 1.5 } select { font: inherit; padding: .4rem } table { border-collapse: collapse; width: 100%; background: white } th,td { text-align: left; padding: .7rem; border-bottom: 1px solid #ddd } td { font-variant-numeric: tabular-nums } svg { width: 100%; background: white; margin: 1rem 0 } .axis { stroke: #9ca3af } .line { stroke: #087f8c; stroke-width: 3; fill: none } .point { fill: #087f8c }
-</style></head><body>
-<h1>Бенчмарки AVL-дерева</h1><p>Медиана, минимум и максимум времени на серию операций в миллисекундах.</p>
-<label>Операция <select id="operation"></select></label>
-<svg id="chart" viewBox="0 0 800 300" role="img" aria-label="Время от числа узлов"></svg>
-<table><thead><tr><th>Операция</th><th>Узлов</th><th>Медиана, мс</th><th>Минимум, мс</th><th>Максимум, мс</th></tr></thead><tbody>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Бенчмарки словаря</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f5f6f8; color: #17263b; font: 16px/1.5 system-ui, sans-serif; }
+        main { max-width: 76rem; margin: 0 auto; padding: 2.5rem 1.2rem 4rem; }
+        h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.12; }
+        h2 { margin: 2.2rem 0 .8rem; }
+        h3 { margin: 0 0 .65rem; font-size: 1.15rem; }
+        p { max-width: 76ch; margin: .7rem 0; color: #42536a; }
+        nav { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 1.2rem 0; }
+        nav a { color: #075b89; text-underline-offset: .2em; }
+        article { margin-bottom: 1.3rem; padding: 1rem; border: 1px solid #d9e0e9; border-radius: .6rem; background: white; }
+        .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+        figure { min-width: 0; margin: 0; padding: .6rem .5rem .2rem; border: 1px solid #e1e6ee; border-radius: .35rem; }
+        figcaption { padding-left: .55rem; font-weight: 650; }
+        svg { display: block; width: 100%; height: auto; }
+        svg text { fill: #42536a; font-size: 13px; }
+        .grid { stroke: #e1e6ee; }
+        .axis { stroke: #8796a9; }
+        .series, .control { fill: none; stroke: var(--series); stroke-width: 2; }
+        .control { stroke: #778396; stroke-dasharray: 5 5; }
+        .point { fill: var(--series); stroke: white; stroke-width: .8; }
+        .point:hover { r: 6; }
+        .note { font-size: .9rem; }
+        details { margin-top: 2rem; }
+        summary { cursor: pointer; font-weight: 650; }
+        .table-wrap { overflow: auto; margin-top: .8rem; }
+        table { width: 100%; border-collapse: collapse; background: white; font-variant-numeric: tabular-nums; }
+        td, th { padding: .55rem .7rem; text-align: right; white-space: nowrap; border-bottom: 1px solid #e1e6ee; }
+        th:first-child, td:first-of-type { text-align: left; }
+        thead { background: #eaf0f6; }
+        @media (max-width: 45rem) {
+            .panels { grid-template-columns: minmax(0, 1fr); }
+            article { padding: .7rem; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Бенчмарки словаря</h1>
+    <p>От 100 до 100&nbsp;000 записей, 25 размеров. Каждая точка показывает медиану семи серий после одного прогрева. Время на одну операцию приведено в наносекундах.</p>
+    <nav id="operations" aria-label="Переход к операции"></nav>
+    <h2>TreeDictionary и std::map</h2>
+    <p>Панели каждой операции используют общие шкалы. Размер при вставке указан после серии, при удалении — перед ней.</p>
+    <section id="comparison" aria-label="Сравнительные графики"></section>
+    <h2>Отдельные замеры</h2>
+    <p>Вместимость измеряется через IDictionary. Для map, where и reduce время делится на число элементов исходного AVL-дерева.</p>
+    <section id="individual" aria-label="Отдельные графики"></section>
+    <details>
+        <summary>Таблица измерений</summary>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Операция</th><th>Реализация</th><th>Записей</th><th>Операций в серии</th><th>Медиана, нс</th><th>Минимум, нс</th><th>Максимум, нс</th></tr></thead>
+                <tbody id="results">
 <!-- RESULTS -->
-</tbody></table>
+                </tbody>
+            </table>
+        </div>
+    </details>
+</main>
 <script>
-const rows = [...document.querySelectorAll('tbody tr')];
-const select = document.querySelector('#operation');
-const svg = document.querySelector('#chart');
-for (const name of new Set(rows.map(row => row.dataset.operation))) select.add(new Option(name));
-function draw() {
- const visible = rows.filter(row => row.dataset.operation === select.value);
- for (const row of rows) row.hidden = !visible.includes(row);
- const points = visible.map(row => [Number(row.dataset.count), Number(row.dataset.median)]).sort((a,b) => a[0]-b[0]);
- const maxX = Math.max(...points.map(p => p[0]), 1), maxY = Math.max(...points.map(p => p[1]), 0.000001);
- const x = n => 65 + 700 * n / maxX, y = n => 250 - 220 * n / maxY;
- svg.innerHTML = `<path class="axis" d="M65 20V250H770"/><text x="65" y="18">мс</text><text x="700" y="285">узлы</text><polyline class="line" points="${points.map(p => `${x(p[0])},${y(p[1])}`).join(' ')}"/>` + points.map(p => `<circle class="point" cx="${x(p[0])}" cy="${y(p[1])}" r="4"><title>${p[0]} узлов, ${p[1]} мс</title></circle>`).join('');
-}
-select.onchange = draw; draw();
-</script></body></html>
+    const groups = new Map();
+    const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 });
+    const format = value => number.format(value);
+    const colors = { TreeDictionary: '#08736c', 'std::map': '#2857ad', AVLTree: '#6848a2' };
+    const comparison = document.querySelector('#comparison');
+    const individual = document.querySelector('#individual');
+    const operations = document.querySelector('#operations');
+
+    for (const row of document.querySelector('#results').rows) {
+        const [operation, model, size, count, median, minimum, maximum] =
+            Array.from(row.cells, cell => cell.textContent.trim());
+        if (!groups.has(operation)) groups.set(operation, new Map());
+        const series = groups.get(operation);
+        if (!series.has(model)) series.set(model, []);
+        series.get(model).push({ size: Number(size), count: Number(count), median: Number(median),
+                                 minimum: Number(minimum), maximum: Number(maximum) });
+    }
+
+    function chart(operation, model, points, control, minSize, maxSize, maxTime) {
+        const left = 68, right = 530, top = 18, bottom = 207;
+        const logMin = Math.log10(minSize), logMax = Math.log10(maxSize);
+        const x = size => left + (right - left) * (Math.log10(size) - logMin) / (logMax - logMin || 1);
+        const y = time => bottom - (bottom - top) * time / maxTime;
+        const coordinates = series => series.map(point => `${x(point.size)},${y(point.median)}`).join(' ');
+        const figure = document.createElement('figure');
+        const caption = document.createElement('figcaption');
+        caption.textContent = model;
+        figure.append(caption);
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 560 254');
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', `${operation}, ${model}`);
+        svg.style.setProperty('--series', colors[model]);
+
+        let picture = `<path class="axis" d="M${left} ${top}V${bottom}H${right}"/>`;
+        for (let tick = 0; tick <= 4; tick++) {
+            const value = tick * maxTime / 4;
+            picture += `<line class="grid" x1="${left}" y1="${y(value)}" x2="${right}" y2="${y(value)}"/>` +
+                       `<text x="${left - 8}" y="${y(value) + 4}" text-anchor="end">${format(value)}</text>`;
+        }
+        for (let power = Math.ceil(logMin); power <= Math.floor(logMax); power++) {
+            const size = 10 ** power;
+            picture += `<line class="grid" x1="${x(size)}" y1="${top}" x2="${x(size)}" y2="${bottom}"/>` +
+                       `<text x="${x(size)}" y="${bottom + 19}" text-anchor="middle">${format(size)}</text>`;
+        }
+        picture += `<text x="${left}" y="12">нс / операция</text>` +
+                   `<text x="${(left + right) / 2}" y="246" text-anchor="middle">Число записей · лог. шкала</text>`;
+        if (control.length) picture += `<polyline class="control" points="${coordinates(control)}"/>`;
+        picture += `<polyline class="series" points="${coordinates(points)}"/>`;
+        for (const point of points) {
+            picture += `<circle class="point" cx="${x(point.size)}" cy="${y(point.median)}" r="3.2"><title>` +
+                       `${format(point.size)} записей · ${format(point.count)} операций в серии\n` +
+                       `Медиана ${format(point.median)} нс · минимум ${format(point.minimum)} · максимум ${format(point.maximum)}` +
+                       `</title></circle>`;
+        }
+        svg.innerHTML = picture;
+        figure.append(svg);
+        return figure;
+    }
+
+    for (const [operation, series] of groups) {
+        const control = series.get('Контрольный цикл') ?? [];
+        const compared = series.has('std::map');
+        const all = Array.from(series.values()).flat();
+        const minSize = Math.min(...all.map(point => point.size));
+        const maxSize = Math.max(...all.map(point => point.size));
+        const maximum = Math.max(...all.map(point => point.median), .01);
+        const step = 10 ** Math.floor(Math.log10(maximum / 4));
+        const maxTime = 4 * step * Math.ceil(maximum / (4 * step));
+        const card = document.createElement('article');
+        card.id = `operation-${operations.childElementCount + 1}`;
+        const title = document.createElement('h3');
+        title.textContent = operation;
+        card.append(title);
+
+        const panels = document.createElement('div');
+        panels.className = 'panels';
+        for (const [model, points] of series) {
+            if (model === 'Контрольный цикл') continue;
+            panels.append(chart(operation, model, points, control, minSize, maxSize, maxTime));
+        }
+        card.append(panels);
+        if (control.length) {
+            const note = document.createElement('p');
+            note.className = 'note';
+            note.textContent = 'Пунктир показывает стоимость контрольного цикла с чтением счётчика и защитой от оптимизации.';
+            card.append(note);
+        }
+        (compared ? comparison : individual).append(card);
+
+        const link = document.createElement('a');
+        link.href = `#${card.id}`;
+        link.textContent = operation;
+        operations.append(link);
+    }
+</script>
+</body>
+</html>
