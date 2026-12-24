@@ -17,7 +17,7 @@ constexpr int repeats = 100;
 volatile std::size_t observed_matches = 0;
 
 template <class Search> double average_search_us(Search search) {
-    const double total_ms = elapsed([&] {
+    const double total_ms = elapsed([&search] {
         int run = 0;
         while (run < repeats) {
             observed_matches = search().size();
@@ -92,7 +92,7 @@ struct StudentSearchPanel {
             ++number;
         }
         std::unique_ptr<StudentSearch> next_search;
-        build_ms = elapsed([&] {
+        build_ms = elapsed([&next_search, &students] {
             next_search = std::make_unique<StudentSearch>(std::move(students));
         });
         search = std::move(next_search);
@@ -103,8 +103,8 @@ struct StudentSearchPanel {
         const StudentKey key{last_name, birth_year};
         const auto linear = search->FindLinear(key);
         auto indexed = search->FindIndexed(key);
-        linear_us = average_search_us([&] { return search->FindLinear(key); });
-        indexed_us = average_search_us([&] { return search->FindIndexed(key); });
+        linear_us = average_search_us([this, &key] { return search->FindLinear(key); });
+        indexed_us = average_search_us([this, &key] { return search->FindIndexed(key); });
         linear_count = linear.size();
         results_match = linear == indexed;
         indexed_positions = std::move(indexed);

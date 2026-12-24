@@ -220,7 +220,7 @@ template <class K, class V>
 AVLTree<K, V> AVLTree<K, V>::map(const std::function<K(const K&)>& mapper) const
     requires std::is_void_v<V> {
     AVLTree<K, V> result;
-    visit_preorder([&](const K& key, int) { result.insert(mapper(key)); });
+    visit_preorder([&result, &mapper](const K& key, int) { result.insert(mapper(key)); });
     return result;
 }
 
@@ -230,7 +230,7 @@ template <class Result>
 AVLTree<K, Result> AVLTree<K, V>::map(const std::function<Result(const MapInput&)>& mapper) const
     requires (!std::is_void_v<V> && !std::is_void_v<Result>) {
     AVLTree<K, Result> result;
-    visit_preorder([&](const TreeEntry& entry, int) {
+    visit_preorder([&result, &mapper](const TreeEntry& entry, int) {
         result.insert({entry.key, mapper(entry.value)});
     });
     return result;
@@ -240,7 +240,7 @@ template <class K, class V>
     requires LessComparableKey<K>
 AVLTree<K, V> AVLTree<K, V>::where(const std::function<bool(const TreeEntry&)>& predicate) const {
     AVLTree result;
-    visit_preorder([&](const TreeEntry& entry, int) {
+    visit_preorder([&result, &predicate](const TreeEntry& entry, int) {
         if (predicate(entry)) {
             result.insert(entry);
         }
@@ -254,7 +254,7 @@ template <class Accumulator>
 Accumulator AVLTree<K, V>::reduce(
     const std::function<Accumulator(const TreeEntry&, Accumulator&)>& reduce_value,
     Accumulator accumulator) const {
-    visit_preorder([&](const TreeEntry& entry, int) {
+    visit_preorder([&accumulator, &reduce_value](const TreeEntry& entry, int) {
         accumulator = reduce_value(entry, accumulator);
     });
     return accumulator;

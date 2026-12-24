@@ -35,7 +35,7 @@ void draw_tree(const AVLTree<int>& tree, int selected_key) {
 
     std::vector<VisualNode> nodes;
     nodes.reserve(count);
-    tree.visit_preorder([&](int key, int depth) {
+    tree.visit_preorder([&nodes](int key, int depth) {
         int parent = static_cast<int>(nodes.size()) - 1;
         while (parent >= 0 && nodes[parent].depth >= depth) {
             parent = nodes[parent].parent;
@@ -45,7 +45,7 @@ void draw_tree(const AVLTree<int>& tree, int selected_key) {
     // Сортировка по ключу даёт горизонтальные позиции в порядке ЛКП.
     std::vector<int> indices(nodes.size());
     for (std::size_t i = 0; i < nodes.size(); ++i) indices[i] = static_cast<int>(i);
-    std::sort(indices.begin(), indices.end(), [&](int a, int b) { return nodes[a].key < nodes[b].key; });
+    std::sort(indices.begin(), indices.end(), [&nodes](int a, int b) { return nodes[a].key < nodes[b].key; });
     for (std::size_t i = 0; i < indices.size(); ++i) nodes[indices[i]].column = static_cast<int>(i);
     int max_depth = 0;
     for (const auto& node : nodes) {
@@ -58,7 +58,7 @@ void draw_tree(const AVLTree<int>& tree, int selected_key) {
     ImGui::BeginChild("canvas", ImVec2(0, 0), true, ImGuiWindowFlags_HorizontalScrollbar);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    auto center = [&](const VisualNode& node) {
+    auto center = [&origin, &margin_x, &step_x, &step_y](const VisualNode& node) {
         return ImVec2(origin.x + margin_x + node.column * step_x,
                       origin.y + 32 + node.depth * step_y);
     };
@@ -113,21 +113,21 @@ struct DictionaryPanel {
         Dictionary& entries = *dictionary;
         ImGui::InputInt("Ключ", &key);
         ImGui::InputText("Значение", &value);
-        if (ImGui::Button("Добавить")) run([&] {
+        if (ImGui::Button("Добавить")) run([this, &entries] {
             entries.Add(key, value);
             status = "Запись добавлена";
         });
         ImGui::SameLine();
-        if (ImGui::Button("Найти")) run([&] {
+        if (ImGui::Button("Найти")) run([this, &entries] {
             value = entries.Get(key);
             status = "Запись найдена";
         });
-        if (ImGui::Button("Изменить")) run([&] {
+        if (ImGui::Button("Изменить")) run([this, &entries] {
             entries.Set(key, value);
             status = "Значение изменено";
         });
         ImGui::SameLine();
-        if (ImGui::Button("Удалить")) run([&] {
+        if (ImGui::Button("Удалить")) run([this, &entries] {
             entries.Remove(key);
             status = "Запись удалена";
         });
@@ -179,7 +179,7 @@ struct DictionaryPanel {
         ImGui::InputInt("Максимальный ключ", &maximum);
         ImGui::InputInt("Зерно генератора", &seed);
         if (ImGui::Button("Заполнить случайно")) {
-            run([&] { generate(); });
+            run([this] { generate(); });
         }
         ImGui::Separator();
         ImGui::TextWrapped("%s", status.c_str());
@@ -237,7 +237,7 @@ struct TreePanel {
         ImGui::InputInt("Минимум", &minimum);
         ImGui::InputInt("Максимум", &maximum);
         ImGui::InputInt("Зерно генератора", &seed);
-        if (ImGui::Button("Заполнить случайно")) run([&] {
+        if (ImGui::Button("Заполнить случайно")) run([this] {
             if (count < 0 || count > 100000 || minimum > maximum) throw std::invalid_argument("Некорректное количество или диапазон");
             auto next = std::make_unique<AVLTree<int>>();
             std::mt19937 random(static_cast<unsigned>(seed));
@@ -248,8 +248,8 @@ struct TreePanel {
         ImGui::Separator();
         const char* maps[] = {"Сменить знак", "Модуль числа"};
         ImGui::Combo("Преобразование (map)", &map_mode, maps, 2);
-        if (ImGui::Button("Применить map")) run([&] {
-            auto transformed = tree->map([&](int value) {
+        if (ImGui::Button("Применить map")) run([this] {
+            auto transformed = tree->map([this](int value) {
                 if (value == std::numeric_limits<int>::min()) throw std::overflow_error("Нельзя изменить знак минимального int");
                 return map_mode == 0 ? -value : (value < 0 ? -value : value);
             });
@@ -257,11 +257,11 @@ struct TreePanel {
         });
         const char* filters[] = {"Чётные", "Нечётные", "Положительные"};
         ImGui::Combo("Фильтр (where)", &where_mode, filters, 3);
-        if (ImGui::Button("Применить where")) run([&] {
-            auto filtered = tree->where([&](int value) { return where_mode == 0 ? value % 2 == 0 : where_mode == 1 ? value % 2 != 0 : value > 0; });
+        if (ImGui::Button("Применить where")) run([this] {
+            auto filtered = tree->where([this](int value) { return where_mode == 0 ? value % 2 == 0 : where_mode == 1 ? value % 2 != 0 : value > 0; });
             result = std::make_unique<AVLTree<int>>(std::move(filtered)); show_result = true; status = "Фильтрация выполнена";
         });
-        if (ImGui::Button("Вычислить сумму")) run([&] {
+        if (ImGui::Button("Вычислить сумму")) run([this] {
             auto sum = tree->reduce<long long>([](int value, long long total) { return total + value; }, 0LL);
             status = "Сумма: " + std::to_string(sum);
         });

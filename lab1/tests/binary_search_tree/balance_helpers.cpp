@@ -89,7 +89,7 @@ TEST(AVLTreeBalanceHelpers, InsertAllowsBalanceFactorOfOne) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{4, 2}));
 }
 
@@ -103,7 +103,7 @@ TEST(AVLTreeBalanceHelpers, InsertAllowsBalanceFactorOfMinusOne) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{4, 6}));
 }
 
@@ -117,7 +117,7 @@ TEST(AVLTreeBalanceHelpers, InsertRotatesRightForLeftLeftCase) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{2, 1, 3}));
     EXPECT_EQ(tree.get_height(), 2);
 }
@@ -132,7 +132,7 @@ TEST(AVLTreeBalanceHelpers, InsertRotatesLeftForRightRightCase) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{2, 1, 3}));
     EXPECT_EQ(tree.get_height(), 2);
 }
@@ -147,7 +147,7 @@ TEST(AVLTreeBalanceHelpers, InsertRotatesLeftThenRightForLeftRightCase) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{2, 1, 3}));
     EXPECT_EQ(tree.get_height(), 2);
 }
@@ -162,7 +162,7 @@ TEST(AVLTreeBalanceHelpers, InsertRotatesRightThenLeftForRightLeftCase) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{2, 1, 3}));
     EXPECT_EQ(tree.get_height(), 2);
 }
@@ -177,7 +177,7 @@ TEST(AVLTreeBalanceHelpers, InsertLeftRotationKeepsPivotInnerSubtree) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{8, 4, 2, 6, 10, 9}));
 }
 
@@ -191,7 +191,7 @@ TEST(AVLTreeBalanceHelpers, InsertRightRotationKeepsPivotInnerSubtree) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{4, 2, 3, 8, 6, 10}));
 }
 
@@ -205,7 +205,7 @@ TEST(AVLTreeBalanceHelpers, InsertRebalancesAncestorBelowRoot) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{8, 2, 1, 4, 12, 10, 14, 15}));
 }
 
@@ -234,7 +234,7 @@ TEST(AVLTreeBalanceHelpers, DeleteNodeRotatesRightWithBalancedLeftChild) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{2, 1, 4, 3}));
 }
 
@@ -248,7 +248,7 @@ TEST(AVLTreeBalanceHelpers, DeleteNodeRotatesLeftWithBalancedRightChild) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{4, 2, 3, 5}));
 }
 
@@ -262,7 +262,7 @@ TEST(AVLTreeBalanceHelpers, DeleteNodeRotatesLeftThenRight) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{4, 2, 5}));
 }
 
@@ -276,7 +276,7 @@ TEST(AVLTreeBalanceHelpers, DeleteNodeRotatesRightThenLeft) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{6, 5, 8}));
 }
 
@@ -290,7 +290,7 @@ TEST(AVLTreeBalanceHelpers, DeleteNodeRebalancesAncestorBelowRoot) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{8, 2, 1, 4, 3, 12, 10, 14}));
 }
 
@@ -304,7 +304,7 @@ TEST(AVLTreeBalanceHelpers, DeleteNodeRebalancesSuccessorPath) {
 
     //assert
     std::vector<int> keys;
-    tree.visit_preorder([&](int key, int) { keys.push_back(key); });
+    tree.visit_preorder([&keys](int key, int) { keys.push_back(key); });
     EXPECT_EQ(keys, (std::vector<int>{20, 8, 4, 2, 6, 12, 10, 14, 28, 24, 26, 30}));
     EXPECT_EQ(tree.get_height(), 4);
 }

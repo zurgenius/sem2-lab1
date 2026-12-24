@@ -28,7 +28,7 @@ std::vector<Student> generate_students(int count) {
 }
 
 template <class Search> double average_search_us(Search search) {
-    const double total_ms = elapsed([&] {
+    const double total_ms = elapsed([&search] {
         for (int i = 0; i < repeats; ++i) {
             observed_matches = search().size();
         }
@@ -48,15 +48,15 @@ int main() {
     for (int count : sizes) {
         auto students = generate_students(count);
         std::optional<StudentSearch> search;
-        const double build_ms = elapsed([&] { search.emplace(std::move(students)); });
+        const double build_ms = elapsed([&search, &students] { search.emplace(std::move(students)); });
         const auto matches = search->FindLinear(key);
         if (matches != search->FindIndexed(key)) {
             std::cerr << "Результаты поиска различаются для " << count << " студентов\n";
             return 1;
         }
 
-        const double linear_us = average_search_us([&] { return search->FindLinear(key); });
-        const double indexed_us = average_search_us([&] { return search->FindIndexed(key); });
+        const double linear_us = average_search_us([&search, &key] { return search->FindLinear(key); });
+        const double indexed_us = average_search_us([&search, &key] { return search->FindIndexed(key); });
         std::cout << count << '\t' << build_ms << '\t' << linear_us << '\t'
                   << indexed_us << '\t' << matches.size() << '\n';
     }

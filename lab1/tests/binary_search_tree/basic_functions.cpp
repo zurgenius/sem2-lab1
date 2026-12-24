@@ -498,7 +498,7 @@ TEST(AVLTreeBasicFunctions, VisitPreorderSkipsEmptyTree) {
     bool visited = false;
 
     //act
-    tree.visit_preorder([&](int, int) { visited = true; });
+    tree.visit_preorder([&visited](int, int) { visited = true; });
 
     //assert
     EXPECT_FALSE(visited);
@@ -512,7 +512,7 @@ TEST(AVLTreeBasicFunctions, VisitPreorderReportsRootAtDepthZero) {
     std::vector<int> depths;
 
     //act
-    tree.visit_preorder([&](int key, int depth) {
+    tree.visit_preorder([&keys, &depths](int key, int depth) {
         keys.push_back(key);
         depths.push_back(depth);
     });
@@ -530,7 +530,7 @@ TEST(AVLTreeBasicFunctions, VisitPreorderReportsBranchesInOrder) {
     std::vector<int> depths;
 
     //act
-    tree.visit_preorder([&](int key, int depth) {
+    tree.visit_preorder([&keys, &depths](int key, int depth) {
         keys.push_back(key);
         depths.push_back(depth);
     });
@@ -547,7 +547,7 @@ TEST(AVLTreeBasicFunctions, VisitPreorderPassesDictionaryValue) {
     std::string value;
 
     //act
-    tree.visit_preorder([&](const auto& entry, int) { value = entry.value; });
+    tree.visit_preorder([&value](const auto& entry, int) { value = entry.value; });
 
     //assert
     EXPECT_EQ(value, "Анна");
