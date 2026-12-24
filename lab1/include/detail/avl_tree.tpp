@@ -9,10 +9,10 @@ template <class K, class V>
     requires LessComparableKey<K>
 AVLTree<K, V>::~AVLTree() {
     while (root_) {
-        auto node = std::move(root_);
+        std::shared_ptr<Node> node = std::move(root_);
         if (node->left) {
             // Правый поворот поднимает левого ребёнка к корню.
-            auto left = std::move(node->left);
+            std::shared_ptr<Node> left = std::move(node->left);
             node->left = std::move(left->right);
             left->right = std::move(node);
             root_ = std::move(left);
@@ -24,87 +24,105 @@ AVLTree<K, V>::~AVLTree() {
 
 // Основные операции дерева
 
+namespace avl_detail {
+inline void check_version(std::size_t expected, std::size_t actual) {
+    if (actual != expected) {
+        throw std::logic_error("Tree modified during traversal");
+    }
+}
+
+inline void require_found(bool found) {
+    if (!found) {
+        throw std::out_of_range("Key not found");
+    }
+}
+}
+
 template <class K, class V>
     requires LessComparableKey<K>
 bool AVLTree<K, V>::insert(const TreeEntry& entry) {
-    LinkedList<std::unique_ptr<Node>*> path;
-    auto* link = &root_;
-    const K& key = key_of(entry);
+    bool inserted = false;
+    root_ = insert_node(root_, entry, inserted);
+    if (inserted) {
+        ++size_;
+        ++version_;
+    }
+    return inserted;
+}
 
-    while (*link) {
-        const K& current_key = key_of((*link)->data);
-        const bool go_left = key < current_key;
-        if (!go_left && !(current_key < key)) {
-            return false;
-        }
-        path.prepend(link);
-        link = go_left ? &(*link)->left : &(*link)->right;
+template <class K, class V>
+    requires LessComparableKey<K>
+std::shared_ptr<typename AVLTree<K, V>::Node> AVLTree<K, V>::insert_node(
+    std::shared_ptr<Node> node, const TreeEntry& entry, bool& inserted) {
+    if (!node) {
+        inserted = true;
+        return std::make_shared<Node>(entry);
     }
 
-    *link = std::make_unique<Node>(entry);
-    rebalance_path(path);
-    ++size_;
-    return true;
+    const K& key = key_of(entry);
+    const K& current_key = key_of(node->data);
+    if (key < current_key) {
+        node->left = insert_node(node->left, entry, inserted);
+    } else if (current_key < key) {
+        node->right = insert_node(node->right, entry, inserted);
+    } else {
+        return node;
+    }
+    return inserted ? rebalance(node) : node;
 }
 
 template <class K, class V>
     requires LessComparableKey<K>
 bool AVLTree<K, V>::delete_node(const K& key) {
-    LinkedList<std::unique_ptr<Node>*> path;
-    auto* link = &root_;
-
-    while (*link) {
-        const K& current_key = key_of((*link)->data);
-        const bool go_left = key < current_key;
-        if (!go_left && !(current_key < key)) {
-            break;
-        }
-        path.prepend(link);
-        link = go_left ? &(*link)->left : &(*link)->right;
+    bool removed = false;
+    root_ = erase_node(root_, key, removed);
+    if (removed) {
+        --size_;
+        ++version_;
     }
-    if (!*link) {
-        return false;
-    }
-
-    if ((*link)->left && (*link)->right) {
-        LinkedList<std::unique_ptr<Node>*> successor_path;
-        auto* successor_link = &(*link)->right;
-        while ((*successor_link)->left) {
-            successor_path.prepend(successor_link);
-            successor_link = &(*successor_link)->left;
-        }
-
-        auto successor = std::move(*successor_link);
-        *successor_link = std::move(successor->right);
-        // Сначала восстанавливаем баланс там, откуда забрали преемника.
-        rebalance_path(successor_path);
-
-        auto removed = std::move(*link);
-        successor->left = std::move(removed->left);
-        successor->right = std::move(removed->right);
-        *link = std::move(successor);
-        rebalance(*link);
-    } else {
-        auto removed = std::move(*link);
-        *link = removed->left ? std::move(removed->left) : std::move(removed->right);
-    }
-
-    rebalance_path(path);
-    --size_;
-    return true;
+    return removed;
 }
 
 template <class K, class V>
     requires LessComparableKey<K>
-typename AVLTree<K, V>::Node* AVLTree<K, V>::find_node(const K& key) const {
-    Node* current = root_.get();
+std::shared_ptr<typename AVLTree<K, V>::Node> AVLTree<K, V>::erase_node(
+    std::shared_ptr<Node> node, const K& key, bool& removed) {
+    if (!node) {
+        return nullptr;
+    }
 
+    const K& current_key = key_of(node->data);
+    if (key < current_key) {
+        node->left = erase_node(node->left, key, removed);
+    } else if (current_key < key) {
+        node->right = erase_node(node->right, key, removed);
+    } else {
+        removed = true;
+        if (!node->left) return node->right;
+        if (!node->right) return node->left;
+
+        std::shared_ptr<Node> successor = node->right;
+        while (successor->left) {
+            successor = successor->left;
+        }
+        successor->right = erase_node(node->right, key_of(successor->data), removed);
+        successor->left = node->left;
+        node = successor;
+    }
+    return removed ? rebalance(node) : node;
+}
+
+template <class K, class V>
+    requires LessComparableKey<K>
+template <class N>
+std::shared_ptr<N> AVLTree<K, V>::find_node(const K& key) const {
+    std::shared_ptr<N> current = root_;
     while (current) {
         const K& current_key = key_of(current->data);
         if (key < current_key) {
-            current = current->left.get();
+            current = current->left;
         } else if (current_key < key) {
-            current = current->right.get();
+            current = current->right;
         } else {
             return current;
         }
@@ -126,51 +144,46 @@ const K& AVLTree<K, V>::key_of(const TreeEntry& entry) const requires (!std::is_
 
 template <class K, class V>
     requires LessComparableKey<K>
-typename AVLTree<K, V>::Node& AVLTree<K, V>::node_at(const K& key) const {
-    auto* node = find_node(key);
-    if (!node) {
-        throw std::out_of_range("Key not found");
-    }
-    return *node;
-}
-
-template <class K, class V>
-    requires LessComparableKey<K>
 bool AVLTree<K, V>::contains(const K& key) const {
-    return find_node(key) != nullptr;
+    return find_node<const Node>(key) != nullptr;
 }
 
 template <class K, class V>
     requires LessComparableKey<K>
 const typename AVLTree<K, V>::TreeEntry& AVLTree<K, V>::find(const K& key) const {
-    return node_at(key).data;
+    std::shared_ptr<const Node> node = find_node<const Node>(key);
+    avl_detail::require_found(node != nullptr);
+    return node->data;
 }
 
 template <class K, class V>
     requires LessComparableKey<K>
 const typename AVLTree<K, V>::TreeEntry& AVLTree<K, V>::find_first(
     const std::function<bool(const K&)>& predicate) const {
-    const Node* current = root_.get();
-    const Node* candidate = nullptr;
+    const std::size_t expected_version = version_;
+    std::shared_ptr<const Node> current = root_;
+    std::shared_ptr<const Node> candidate;
 
     while (current) {
-        if (predicate(key_of(current->data))) {
+        const bool matches = predicate(key_of(current->data));
+        avl_detail::check_version(expected_version, version_);
+        if (matches) {
             candidate = current;
-            current = current->left.get();
+            current = current->left;
         } else {
-            current = current->right.get();
+            current = current->right;
         }
     }
-    if (!candidate) {
-        throw std::out_of_range("Key not found");
-    }
+    avl_detail::require_found(candidate != nullptr);
     return candidate->data;
 }
 
 template <class K, class V>
     requires LessComparableKey<K>
 auto& AVLTree<K, V>::find_value(const K& key) requires (!std::is_void_v<V>) {
-    return node_at(key).data.value;
+    std::shared_ptr<Node> node = find_node<Node>(key);
+    avl_detail::require_found(node != nullptr);
+    return node->data.value;
 }
 
 template <class K, class V>
@@ -182,33 +195,35 @@ std::size_t AVLTree<K, V>::get_size() const noexcept {
 template <class K, class V>
     requires LessComparableKey<K>
 int AVLTree<K, V>::get_height() const noexcept {
-    return height_of(root_);
+    return root_ ? root_->height : 0;
 }
 
 template <class K, class V>
     requires LessComparableKey<K>
 void AVLTree<K, V>::visit_preorder(const std::function<void(const TreeEntry&, int)>& visit) const {
+    const std::size_t expected_version = version_;
     if (!root_) {
         return;
     }
 
     struct VisitNode {
-        const Node* node;
+        std::shared_ptr<const Node> node;
         int depth;
     };
     LinkedList<VisitNode> pending;
-    pending.prepend({root_.get(), 0});
+    pending.prepend({root_, 0});
 
     while (pending.get_length() > 0) {
-        const auto current = pending.get_first();
+        const VisitNode current = pending.get_first();
         pending.pop_front();
 
         visit(current.node->data, current.depth);
+        avl_detail::check_version(expected_version, version_);
         if (current.node->right) {
-            pending.prepend({current.node->right.get(), current.depth + 1});
+            pending.prepend({current.node->right, current.depth + 1});
         }
         if (current.node->left) {
-            pending.prepend({current.node->left.get(), current.depth + 1});
+            pending.prepend({current.node->left, current.depth + 1});
         }
     }
 }
@@ -264,70 +279,46 @@ Accumulator AVLTree<K, V>::reduce(
 
 template <class K, class V>
     requires LessComparableKey<K>
-int AVLTree<K, V>::height_of(const std::unique_ptr<Node>& node) const {
-    return node ? node->height : 0;
+std::shared_ptr<typename AVLTree<K, V>::Node> AVLTree<K, V>::rotate_left(
+    std::shared_ptr<Node> node) {
+    std::shared_ptr<Node> right = node->right;
+    node->right = right->left;
+    right->left = node;
+    node->height = node->child_heights().height();
+    right->height = right->child_heights().height();
+    return right;
 }
 
 template <class K, class V>
     requires LessComparableKey<K>
-void AVLTree<K, V>::update_height(Node& node) {
-    const int left_height = height_of(node.left);
-    const int right_height = height_of(node.right);
-    node.height = 1 + (left_height > right_height ? left_height : right_height);
+std::shared_ptr<typename AVLTree<K, V>::Node> AVLTree<K, V>::rotate_right(
+    std::shared_ptr<Node> node) {
+    std::shared_ptr<Node> left = node->left;
+    node->left = left->right;
+    left->right = node;
+    node->height = node->child_heights().height();
+    left->height = left->child_heights().height();
+    return left;
 }
 
 template <class K, class V>
     requires LessComparableKey<K>
-int AVLTree<K, V>::balance_factor(const Node& node) const {
-    return height_of(node.left) - height_of(node.right);
-}
-
-template <class K, class V>
-    requires LessComparableKey<K>
-void AVLTree<K, V>::rotate_left(std::unique_ptr<Node>& node) {
-    auto right = std::move(node->right);
-    node->right = std::move(right->left);
-    update_height(*node);
-    right->left = std::move(node);
-    update_height(*right);
-    node = std::move(right);
-}
-
-template <class K, class V>
-    requires LessComparableKey<K>
-void AVLTree<K, V>::rotate_right(std::unique_ptr<Node>& node) {
-    auto left = std::move(node->left);
-    node->left = std::move(left->right);
-    update_height(*node);
-    left->right = std::move(node);
-    update_height(*left);
-    node = std::move(left);
-}
-
-template <class K, class V>
-    requires LessComparableKey<K>
-void AVLTree<K, V>::rebalance(std::unique_ptr<Node>& node) {
-    update_height(*node);
-    const int balance = balance_factor(*node);
+std::shared_ptr<typename AVLTree<K, V>::Node> AVLTree<K, V>::rebalance(
+    std::shared_ptr<Node> node) {
+    const ChildHeights heights = node->child_heights();
+    node->height = heights.height();
+    const int balance = heights.balance();
     if (balance > 1) {
-        if (balance_factor(*node->left) < 0) {
-            rotate_left(node->left);
+        if (node->left->child_heights().balance() < 0) {
+            node->left = rotate_left(node->left);
         }
-        rotate_right(node);
-    } else if (balance < -1) {
-        if (balance_factor(*node->right) > 0) {
-            rotate_right(node->right);
+        return rotate_right(node);
+    }
+    if (balance < -1) {
+        if (node->right->child_heights().balance() > 0) {
+            node->right = rotate_right(node->right);
         }
-        rotate_left(node);
+        return rotate_left(node);
     }
-}
-
-template <class K, class V>
-    requires LessComparableKey<K>
-void AVLTree<K, V>::rebalance_path(LinkedList<std::unique_ptr<Node>*>& path) {
-    while (path.get_length() > 0) {
-        auto* link = path.get_first();
-        path.pop_front();
-        rebalance(*link);
-    }
+    return node;
 }

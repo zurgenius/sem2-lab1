@@ -2,6 +2,7 @@
 
 #include "linked_list.h"
 
+#include <algorithm>
 #include <concepts>
 #include <cstddef>
 #include <functional>
@@ -10,9 +11,10 @@
 #include <utility>
 
 template <class K>
-concept LessComparableKey = requires(const K& a, const K& b) {
-    { a < b } -> std::convertible_to<bool>;
-};
+concept LessComparableKey = !std::is_reference_v<K> &&
+    requires(const K& a, const K& b) {
+        { a < b } -> std::convertible_to<bool>;
+    };
 
 template <class K, class V = void>
     requires LessComparableKey<K>
@@ -27,31 +29,45 @@ class AVLTree {
     using TreeEntry = std::conditional_t<std::is_void_v<V>, K, KeyValue>;
     using MapInput = std::conditional_t<std::is_void_v<V>, K, V>;
 
+    struct ChildHeights {
+        int left;
+        int right;
+
+        int height() const noexcept { return 1 + std::max(left, right); }
+        int balance() const noexcept { return left - right; }
+    };
+
     struct Node {
         explicit Node(const TreeEntry& entry) : data(entry) {}
 
         TreeEntry data;
-        std::unique_ptr<Node> left;
-        std::unique_ptr<Node> right;
+        std::shared_ptr<Node> left;
+        std::shared_ptr<Node> right;
         int height = 1;
+
+        ChildHeights child_heights() const noexcept {
+            return {left ? left->height : 0, right ? right->height : 0};
+        }
     };
 
-    std::unique_ptr<Node> root_;
+    std::shared_ptr<Node> root_;
     std::size_t size_ = 0;
+    std::size_t version_ = 0;
+
+    std::shared_ptr<Node> insert_node(std::shared_ptr<Node> node, const TreeEntry& entry,
+                                      bool& inserted);
+    std::shared_ptr<Node> erase_node(std::shared_ptr<Node> node, const K& key, bool& removed);
 
     const K& key_of(const TreeEntry& entry) const requires std::is_void_v<V>;
     const K& key_of(const TreeEntry& entry) const requires (!std::is_void_v<V>);
-    Node* find_node(const K& key) const;
-    Node& node_at(const K& key) const;
+
+    template <class N>
+    std::shared_ptr<N> find_node(const K& key) const;
 
     // Хелперы для балансировки
-    int height_of(const std::unique_ptr<Node>& node) const;
-    void update_height(Node& node);
-    int balance_factor(const Node& node) const;
-    void rotate_left(std::unique_ptr<Node>& node);
-    void rotate_right(std::unique_ptr<Node>& node);
-    void rebalance(std::unique_ptr<Node>& node);
-    void rebalance_path(LinkedList<std::unique_ptr<Node>*>& path);
+    std::shared_ptr<Node> rotate_left(std::shared_ptr<Node> node);
+    std::shared_ptr<Node> rotate_right(std::shared_ptr<Node> node);
+    std::shared_ptr<Node> rebalance(std::shared_ptr<Node> node);
 
   public:
     AVLTree() = default;
@@ -59,9 +75,10 @@ class AVLTree {
     AVLTree(const AVLTree&) = delete;
     AVLTree& operator=(const AVLTree&) = delete;
 
-    AVLTree(AVLTree&& other)
-        : root_(std::move(other.root_)),
-          size_(std::exchange(other.size_, 0)) {}
+    AVLTree(AVLTree&& other) noexcept
+        : root_(std::move(other.root_)), size_(std::exchange(other.size_, 0)) {
+        ++other.version_;
+    }
     AVLTree& operator=(AVLTree&&) = delete;
 
     ~AVLTree();

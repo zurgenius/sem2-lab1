@@ -454,3 +454,18 @@ TEST(TreeDictionary, UpperBoundThrowsAtMaximum) {
     //assert
     EXPECT_TRUE(threw);
 }
+
+TEST(TreeDictionary, BoundsAndGetObserveSameUpdatedValue) {
+    TreeDictionary<int, std::string> dictionary;
+    dictionary.Add(2, "old");
+    const auto* saved = &dictionary.Get(2);
+
+    dictionary.Add(1, "left");
+    dictionary.Add(3, "right");
+    dictionary.Set(2, "new");
+
+    ASSERT_EQ(&dictionary.Get(2), saved);
+    EXPECT_EQ(&dictionary.LowerBound(2), saved);
+    EXPECT_EQ(&dictionary.UpperBound(1), saved);
+    EXPECT_EQ(*saved, "new");
+}

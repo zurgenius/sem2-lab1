@@ -5,7 +5,15 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <vector>
+
+using IntTree = AVLTree<int, int>;
+
+static_assert(std::is_same_v<decltype(std::declval<const IntTree&>().find(1)),
+                             const IntTree::KeyValue&>);
+static_assert(std::is_same_v<decltype(std::declval<IntTree&>().find_value(1)), int&>);
 
 TEST(AVLTreeBasicFunctions, InsertIntoEmptyTree) {
     //prepare
@@ -551,4 +559,128 @@ TEST(AVLTreeBasicFunctions, VisitPreorderPassesDictionaryValue) {
 
     //assert
     EXPECT_EQ(value, "Анна");
+}
+
+TEST(AVLTreeBasicFunctions, TraversalStopsAfterSuccessfulInsert) {
+    AVLTree<int> tree;
+    tree.insert(1);
+    tree.insert(2);
+    int visits = 0;
+
+    EXPECT_THROW(tree.visit_preorder([&](int, int) {
+        ++visits;
+        EXPECT_TRUE(tree.insert(3));
+    }), std::logic_error);
+
+    EXPECT_EQ(visits, 1);
+    EXPECT_EQ(tree.get_size(), 3U);
+    EXPECT_TRUE(tree.contains(3));
+}
+
+TEST(AVLTreeBasicFunctions, TraversalAllowsNestedReadsAndNonStructuralChanges) {
+    IntTree tree;
+    for (int key : {2, 1, 3}) tree.insert({key, 0});
+    AVLTree<int> other;
+    std::vector<std::pair<int, int>> visited;
+
+    tree.visit_preorder([&](const auto& entry, int depth) {
+        if (entry.key == 1) {
+            int count = 0;
+            tree.visit_preorder([&count](const auto&, int) { ++count; });
+            EXPECT_EQ(count, 3);
+            EXPECT_TRUE(other.insert(entry.key));
+            EXPECT_FALSE(tree.insert(entry));
+            EXPECT_FALSE(tree.delete_node(4));
+            tree.find_value(3) = 42;
+        }
+        visited.emplace_back(entry.key, depth);
+    });
+
+    EXPECT_EQ(visited, (std::vector<std::pair<int, int>>{{2, 0}, {1, 1}, {3, 1}}));
+    EXPECT_EQ(tree.find_value(3), 42);
+}
+
+TEST(AVLTreeBasicFunctions, TraversalKeepsRemovedEntryAliveUntilCallbackReturns) {
+    AVLTree<int, std::shared_ptr<int>> tree;
+    tree.insert({1, std::make_shared<int>(42)});
+    std::weak_ptr<int> value = tree.find_value(1);
+
+    EXPECT_THROW(tree.visit_preorder([&](const auto& entry, int) {
+        EXPECT_TRUE(tree.delete_node(entry.key));
+        ASSERT_FALSE(value.expired());
+        EXPECT_EQ(*entry.value, 42);
+    }), std::logic_error);
+
+    EXPECT_EQ(tree.get_size(), 0U);
+    EXPECT_TRUE(value.expired());
+}
+
+TEST(AVLTreeBasicFunctions, TraversalDetectsReplacedPendingNodeAtSameSize) {
+    AVLTree<int> tree;
+    for (int key : {2, 1, 3}) tree.insert(key);
+    std::vector<int> visited;
+
+    EXPECT_THROW(tree.visit_preorder([&](int key, int) {
+        visited.push_back(key);
+        if (key == 1) {
+            EXPECT_TRUE(tree.delete_node(3));
+            EXPECT_TRUE(tree.insert(4));
+        }
+    }), std::logic_error);
+
+    EXPECT_EQ(visited, (std::vector<int>{2, 1}));
+    EXPECT_EQ(tree.get_size(), 3U);
+    EXPECT_TRUE(tree.contains(4));
+}
+
+TEST(AVLTreeBasicFunctions, TraversalDetectsMoveFromSource) {
+    AVLTree<int> tree;
+    tree.insert(1);
+
+    EXPECT_THROW(tree.visit_preorder([&tree](int, int) {
+        AVLTree<int> moved(std::move(tree));
+        EXPECT_TRUE(moved.contains(1));
+    }), std::logic_error);
+
+    EXPECT_EQ(tree.get_size(), 0U);
+    EXPECT_TRUE(tree.insert(2));
+}
+
+TEST(AVLTreeBasicFunctions, FindFirstStopsAfterCandidateIsDeleted) {
+    AVLTree<int> tree;
+    tree.insert(2);
+    tree.insert(1);
+
+    EXPECT_THROW(tree.find_first([&tree](int key) {
+        if (key == 1) tree.delete_node(2);
+        return true;
+    }), std::logic_error);
+
+    EXPECT_EQ(tree.get_size(), 1U);
+    EXPECT_FALSE(tree.contains(2));
+}
+
+TEST(AVLTreeBasicFunctions, TraversalPropagatesCallbackExceptionAfterMutation) {
+    AVLTree<int> tree;
+    tree.insert(1);
+
+    EXPECT_THROW(tree.visit_preorder([&tree](int key, int) {
+        tree.delete_node(key);
+        throw std::runtime_error("visit");
+    }), std::runtime_error);
+
+    EXPECT_EQ(tree.get_size(), 0U);
+}
+
+TEST(AVLTreeBasicFunctions, SuccessorKeepsAddressThroughEraseAndMove) {
+    IntTree tree;
+    for (int key : {8, 4, 16, 2, 6, 12, 20, 14}) tree.insert({key, key});
+    const int* successor = &tree.find_value(12);
+
+    ASSERT_TRUE(tree.delete_node(8));
+    EXPECT_EQ(&tree.find_value(12), successor);
+    IntTree moved(std::move(tree));
+
+    EXPECT_EQ(tree.get_size(), 0U);
+    EXPECT_EQ(&moved.find_value(12), successor);
 }

@@ -6,6 +6,15 @@
 #include <string>
 #include <utility>
 
+template <class T>
+concept ValidTreeKey = requires { typename AVLTree<T>; };
+
+static_assert(ValidTreeKey<int>);
+static_assert(ValidTreeKey<std::string>);
+static_assert(!ValidTreeKey<int&>);
+static_assert(!ValidTreeKey<const int&>);
+static_assert(!ValidTreeKey<int&&>);
+
 TEST(AVLTreeConstructors, DefaultConstructorCreatesEmptyKeyTree) {
     //prepare
 

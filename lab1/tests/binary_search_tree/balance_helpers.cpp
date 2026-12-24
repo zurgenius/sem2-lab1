@@ -308,3 +308,17 @@ TEST(AVLTreeBalanceHelpers, DeleteNodeRebalancesSuccessorPath) {
     EXPECT_EQ(keys, (std::vector<int>{20, 8, 4, 2, 6, 12, 10, 14, 28, 24, 26, 30}));
     EXPECT_EQ(tree.get_height(), 4);
 }
+
+TEST(AVLTreeBalanceHelpers, SortedUpdatesKeepTreeShallow) {
+    AVLTree<int> tree;
+    for (int key = 0; key < 10000; ++key) {
+        ASSERT_TRUE(tree.insert(key));
+    }
+    EXPECT_LE(tree.get_height(), 18);
+
+    for (int key = 0; key < 5000; ++key) {
+        ASSERT_TRUE(tree.delete_node(key));
+    }
+    EXPECT_LE(tree.get_height(), 17);
+    EXPECT_EQ(tree.get_size(), 5000U);
+}
