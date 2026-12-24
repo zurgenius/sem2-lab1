@@ -561,22 +561,6 @@ TEST(AVLTreeBasicFunctions, VisitPreorderPassesDictionaryValue) {
     EXPECT_EQ(value, "Анна");
 }
 
-TEST(AVLTreeBasicFunctions, TraversalStopsAfterSuccessfulInsert) {
-    AVLTree<int> tree;
-    tree.insert(1);
-    tree.insert(2);
-    int visits = 0;
-
-    EXPECT_THROW(tree.visit_preorder([&](int, int) {
-        ++visits;
-        EXPECT_TRUE(tree.insert(3));
-    }), std::logic_error);
-
-    EXPECT_EQ(visits, 1);
-    EXPECT_EQ(tree.get_size(), 3U);
-    EXPECT_TRUE(tree.contains(3));
-}
-
 TEST(AVLTreeBasicFunctions, TraversalAllowsNestedReadsAndNonStructuralChanges) {
     IntTree tree;
     for (int key : {2, 1, 3}) tree.insert({key, 0});
@@ -605,59 +589,40 @@ TEST(AVLTreeBasicFunctions, TraversalKeepsRemovedEntryAliveUntilCallbackReturns)
     tree.insert({1, std::make_shared<int>(42)});
     std::weak_ptr<int> value = tree.find_value(1);
 
-    EXPECT_THROW(tree.visit_preorder([&](const auto& entry, int) {
+    tree.visit_preorder([&](const auto& entry, int) {
         EXPECT_TRUE(tree.delete_node(entry.key));
         ASSERT_FALSE(value.expired());
         EXPECT_EQ(*entry.value, 42);
-    }), std::logic_error);
+    });
 
     EXPECT_EQ(tree.get_size(), 0U);
     EXPECT_TRUE(value.expired());
 }
 
-TEST(AVLTreeBasicFunctions, TraversalDetectsReplacedPendingNodeAtSameSize) {
-    AVLTree<int> tree;
-    for (int key : {2, 1, 3}) tree.insert(key);
-    std::vector<int> visited;
+TEST(AVLTreeBasicFunctions, TraversalKeepsPendingEntryAliveWhileOnStack) {
+    AVLTree<int, std::shared_ptr<int>> tree;
+    for (int key : {2, 1, 3}) tree.insert({key, std::make_shared<int>(key)});
+    std::weak_ptr<int> pending = tree.find_value(3);
 
-    EXPECT_THROW(tree.visit_preorder([&](int key, int) {
-        visited.push_back(key);
-        if (key == 1) {
+    tree.visit_preorder([&](const auto& entry, int) {
+        if (entry.key == 1) {
             EXPECT_TRUE(tree.delete_node(3));
-            EXPECT_TRUE(tree.insert(4));
+            EXPECT_FALSE(pending.expired());
         }
-    }), std::logic_error);
+    });
 
-    EXPECT_EQ(visited, (std::vector<int>{2, 1}));
-    EXPECT_EQ(tree.get_size(), 3U);
-    EXPECT_TRUE(tree.contains(4));
+    EXPECT_TRUE(pending.expired());
 }
 
-TEST(AVLTreeBasicFunctions, TraversalDetectsMoveFromSource) {
-    AVLTree<int> tree;
-    tree.insert(1);
-
-    EXPECT_THROW(tree.visit_preorder([&tree](int, int) {
-        AVLTree<int> moved(std::move(tree));
-        EXPECT_TRUE(moved.contains(1));
-    }), std::logic_error);
-
-    EXPECT_EQ(tree.get_size(), 0U);
-    EXPECT_TRUE(tree.insert(2));
-}
-
-TEST(AVLTreeBasicFunctions, FindFirstStopsAfterCandidateIsDeleted) {
+TEST(AVLTreeBasicFunctions, FindFirstDoesNotReturnReferenceToDeletedCandidate) {
     AVLTree<int> tree;
     tree.insert(2);
     tree.insert(1);
 
     EXPECT_THROW(tree.find_first([&tree](int key) {
         if (key == 1) tree.delete_node(2);
-        return true;
-    }), std::logic_error);
-
-    EXPECT_EQ(tree.get_size(), 1U);
-    EXPECT_FALSE(tree.contains(2));
+        return key >= 2;
+    }), std::out_of_range);
 }
 
 TEST(AVLTreeBasicFunctions, TraversalPropagatesCallbackExceptionAfterMutation) {

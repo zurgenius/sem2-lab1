@@ -2,7 +2,6 @@
 
 #include <gtest/gtest.h>
 
-#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -337,28 +336,6 @@ TEST(AVLTreeHigherOrderFunctions, ReduceSupportsAccumulatorOfDifferentType) {
 
     //assert
     EXPECT_EQ(result, (std::vector<int>{9, 2, 1, 3}));
-}
-
-TEST(AVLTreeHigherOrderFunctions, CallbacksInvalidateTraversalAndKeepSourceChanges) {
-    AVLTree<int> tree;
-    tree.insert(1);
-
-    EXPECT_THROW(tree.map([&tree](int key) {
-        tree.delete_node(key);
-        return key;
-    }), std::logic_error);
-    EXPECT_FALSE(tree.contains(1));
-
-    tree.insert(2);
-    EXPECT_THROW(tree.where([&tree](int) { return tree.insert(3); }), std::logic_error);
-    EXPECT_TRUE(tree.contains(3));
-
-    EXPECT_THROW(tree.reduce<int>([&tree](int key, int sum) {
-        tree.delete_node(key);
-        return sum + key;
-    }, 0), std::logic_error);
-    EXPECT_FALSE(tree.contains(2));
-    EXPECT_TRUE(tree.contains(3));
 }
 
 TEST(AVLTreeHigherOrderFunctions, CopyAndBorrowHaveDifferentLifetimes) {
