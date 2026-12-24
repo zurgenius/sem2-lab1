@@ -262,7 +262,7 @@ struct TreePanel {
             result = std::make_unique<AVLTree<int>>(std::move(filtered)); show_result = true; status = "Фильтрация выполнена";
         });
         if (ImGui::Button("Вычислить сумму")) run([&] {
-            auto sum = tree->reduce([](int value, long long total) { return total + value; }, 0LL);
+            auto sum = tree->reduce<long long>([](int value, long long total) { return total + value; }, 0LL);
             status = "Сумма: " + std::to_string(sum);
         });
         ImGui::Separator();

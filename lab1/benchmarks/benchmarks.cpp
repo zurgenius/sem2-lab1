@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <map>
 #include <random>
@@ -382,7 +383,7 @@ double capacity_dictionary(const Input& input) {
 double map_tree(const Input& input) {
     AVLTree<int> tree;
     fill(tree, input);
-    auto increment = [](int key) { return key + 1; };
+    const std::function<int(const int&)> increment = [](int key) { return key + 1; };
     Timer timer;
     timer.start();
     AVLTree<int> result = tree.map(increment);
@@ -398,7 +399,7 @@ double map_tree(const Input& input) {
 double where_tree(const Input& input) {
     AVLTree<int> tree;
     fill(tree, input);
-    auto matches = [](int key) { return key % 4 == 0; };
+    const std::function<bool(const int&)> matches = [](int key) { return key % 4 == 0; };
     Timer timer;
     timer.start();
     AVLTree<int> result = tree.where(matches);
@@ -414,10 +415,11 @@ double where_tree(const Input& input) {
 double reduce_tree(const Input& input) {
     AVLTree<int> tree;
     fill(tree, input);
-    auto add_key = [](int key, std::int64_t sum) { return sum + key; };
+    const std::function<std::int64_t(const int&, std::int64_t&)> add_key =
+        [](int key, std::int64_t sum) { return sum + key; };
     Timer timer;
     timer.start();
-    std::int64_t sum = tree.reduce(add_key, std::int64_t{0});
+    std::int64_t sum = tree.reduce<std::int64_t>(add_key, 0);
     double time = timer.stop();
 
     std::int64_t count = input.entries.size();

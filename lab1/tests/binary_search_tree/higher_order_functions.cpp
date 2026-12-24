@@ -64,7 +64,7 @@ TEST(AVLTreeHigherOrderFunctions, MapChangesDictionaryValueTypeAndKeepsKey) {
     tree.insert({7, 1});
 
     //act
-    const auto result = tree.map([](int value) { return value == 1 ? 'A' : 'B'; });
+    const auto result = tree.map<char>([](int value) { return value == 1 ? 'A' : 'B'; });
 
     //assert
     static_assert(std::is_same_v<decltype(result), const AVLTree<int, char>>);
@@ -77,7 +77,7 @@ TEST(AVLTreeHigherOrderFunctions, MapKeepsConstValueType) {
     tree.insert({7, 42});
 
     //act
-    auto result = tree.map([](int value) -> const std::string {
+    auto result = tree.map<const std::string>([](int value) -> const std::string {
         return std::to_string(value);
     });
 
@@ -93,7 +93,7 @@ TEST(AVLTreeHigherOrderFunctions, MapKeepsReferenceToInputValue) {
     tree.insert({7, "A"});
 
     //act
-    auto result = tree.map([](const std::string& value) -> const std::string& {
+    auto result = tree.map<const std::string&>([](const std::string& value) -> const std::string& {
         return value;
     });
 
@@ -109,7 +109,7 @@ TEST(AVLTreeHigherOrderFunctions, MapKeepsMutableReferenceToExternalValue) {
     tree.insert({7, 1});
 
     //act
-    auto result = tree.map([&value](int) -> std::string& { return value; });
+    auto result = tree.map<std::string&>([&value](int) -> std::string& { return value; });
 
     //assert
     static_assert(std::is_same_v<decltype(result), AVLTree<int, std::string&>>);
@@ -123,7 +123,7 @@ TEST(AVLTreeHigherOrderFunctions, MapKeepsDistinctKeysWithEqualValues) {
     tree.insert({1, "B"});
 
     //act
-    const auto result = tree.map([](const std::string&) { return std::string{"X"}; });
+    const auto result = tree.map<std::string>([](const std::string&) { return std::string{"X"}; });
 
     //assert
     EXPECT_EQ(result.get_size(), 2U);
@@ -149,7 +149,7 @@ TEST(AVLTreeHigherOrderFunctions, MapLeavesInputValuesIntact) {
     tree.insert({2, "A"});
 
     //act
-    const auto result = tree.map([](const std::string& value) { return value + "!"; });
+    const auto result = tree.map<std::string>([](const std::string& value) { return value + "!"; });
 
     //assert
     EXPECT_EQ(tree.find(2).value, "A");
@@ -266,7 +266,7 @@ TEST(AVLTreeHigherOrderFunctions, ReduceReturnsInitialValueForEmptyTree) {
     AVLTree<int> tree;
 
     //act
-    const int result = tree.reduce([](int key, int sum) { return key + sum; }, 7);
+    const int result = tree.reduce<int>([](int key, int sum) { return key + sum; }, 7);
 
     //assert
     EXPECT_EQ(result, 7);
@@ -278,7 +278,7 @@ TEST(AVLTreeHigherOrderFunctions, ReduceAccumulatesOnlyKeyWithInitialValue) {
     tree.insert(8);
 
     //act
-    const int result = tree.reduce([](int key, int sum) { return key + sum; }, 5);
+    const int result = tree.reduce<int>([](int key, int sum) { return key + sum; }, 5);
 
     //assert
     EXPECT_EQ(result, 13);
@@ -290,7 +290,7 @@ TEST(AVLTreeHigherOrderFunctions, ReduceFollowsPreorderAfterRotation) {
     for (int key : {1, 2, 3}) tree.insert(key);
 
     //act
-    const int result = tree.reduce([](int key, int order) { return order * 10 + key; }, 0);
+    const int result = tree.reduce<int>([](int key, int order) { return order * 10 + key; }, 0);
 
     //assert
     EXPECT_EQ(result, 213);
@@ -302,7 +302,7 @@ TEST(AVLTreeHigherOrderFunctions, ReduceContinuesWithRightBranchAfterLeftSubtree
     for (int key : {4, 2, 6, 1, 3}) tree.insert(key);
 
     //act
-    const int result = tree.reduce([](int key, int order) { return order * 10 + key; }, 0);
+    const int result = tree.reduce<int>([](int key, int order) { return order * 10 + key; }, 0);
 
     //assert
     EXPECT_EQ(result, 42136);
@@ -315,7 +315,7 @@ TEST(AVLTreeHigherOrderFunctions, ReduceUsesDictionaryValues) {
     tree.insert({1, "B"});
 
     //act
-    const auto result = tree.reduce([](const auto& entry, std::string text) {
+    const auto result = tree.reduce<std::string>([](const auto& entry, std::string text) {
         return text + entry.value;
     }, std::string{"X"});
 
@@ -329,7 +329,7 @@ TEST(AVLTreeHigherOrderFunctions, ReduceSupportsAccumulatorOfDifferentType) {
     for (int key : {2, 1, 3}) tree.insert(key);
 
     //act
-    const auto result = tree.reduce([](int value, std::vector<int> values) {
+    const auto result = tree.reduce<std::vector<int>>([](int value, std::vector<int> values) {
         values.push_back(value);
         return values;
     }, std::vector<int>{9});

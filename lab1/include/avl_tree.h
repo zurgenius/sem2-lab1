@@ -4,6 +4,7 @@
 
 #include <concepts>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -24,6 +25,7 @@ class AVLTree {
 
   private:
     using TreeEntry = std::conditional_t<std::is_void_v<V>, K, KeyValue>;
+    using MapInput = std::conditional_t<std::is_void_v<V>, K, V>;
 
     struct Node {
         explicit Node(const TreeEntry& entry) : data(entry) {}
@@ -71,8 +73,7 @@ class AVLTree {
 
     // Первая запись с подходящим ключом. Если её нет, бросает std::out_of_range.
     // После первого подходящего ключа условие должно выполняться для всех следующих.
-    template <class Predicate>
-    const TreeEntry& find_first(Predicate predicate) const;
+    const TreeEntry& find_first(const std::function<bool(const K&)>& predicate) const;
 
     auto& find_value(const K& key) requires (!std::is_void_v<V>);
 
@@ -80,23 +81,23 @@ class AVLTree {
     int get_height() const noexcept;
 
     // Вызывает visit(запись, глубина) в порядке КЛП.
-    template <class Visitor>
-    void visit_preorder(Visitor visit) const;
+    void visit_preorder(const std::function<void(const TreeEntry&, int)>& visit) const;
 
     // Преобразует ключи и сохраняет тип K.
-    template <class Mapper>
-    AVLTree<K, V> map(Mapper mapper) const requires std::is_void_v<V>;
+    AVLTree<K, V> map(const std::function<K(const K&)>& mapper) const requires std::is_void_v<V>;
 
-    // Сохраняет ключи. Тип результата функции становится типом значения.
-    // Если функция вернула ссылку, объект должен оставаться живым при её использовании.
-    template <class Mapper>
-    auto map(Mapper mapper) const requires (!std::is_void_v<V>);
+    // Сохраняет ключи. Result задаёт тип значения в новом дереве.
+    // Для ссылочного Result функция должна возвращать ссылку на объект,
+    // который остаётся живым, пока им пользуются через новое дерево.
+    template <class Result>
+    AVLTree<K, Result> map(const std::function<Result(const MapInput&)>& mapper) const
+        requires (!std::is_void_v<V> && !std::is_void_v<Result>);
 
-    template <class Reducer, class Accumulator>
-    Accumulator reduce(Reducer reduce_value, Accumulator accumulator) const;
+    template <class Accumulator>
+    Accumulator reduce(const std::function<Accumulator(const TreeEntry&, Accumulator&)>& reduce_value,
+                       Accumulator accumulator) const;
 
-    template <class Predicate>
-    AVLTree where(Predicate predicate) const;
+    AVLTree where(const std::function<bool(const TreeEntry&)>& predicate) const;
 };
 
 #include "detail/avl_tree.tpp"
