@@ -10,7 +10,7 @@ struct Measurement {
     std::string operation;
     std::string model;
     int count;
-    std::size_t operations;
+    int operations;
     double median_ns;
     double minimum_ns;
     double maximum_ns;
@@ -19,7 +19,7 @@ struct Measurement {
 using Results = LinkedList<Measurement>;
 using Experiment = std::function<double(const Input &)>;
 
-void compare(Results &results, const std::string &operation, std::size_t operations,
+void compare(Results &results, const std::string &operation, int operations,
              const Experiment &dictionary, const Experiment &standard_map, const Input &input);
 void measure(Results &results, const std::string &operation, const std::string &model,
-             std::size_t operations, const Experiment &experiment, const Input &input);
+             int operations, const Experiment &experiment, const Input &input);

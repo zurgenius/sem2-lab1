@@ -2,10 +2,9 @@
 #include "tree_dictionary.h"
 
 void observe(const TreeDictionary<int, int> &);
-void observe(const std::size_t &);
+void observe(const int &);
 const IDictionary<int, int> &dictionary_interface(const IDictionary<int, int> &);
 
-namespace {
 void fill(TreeDictionary<int, int> &dictionary, const Input &input) {
     for (int index = 0; index < input.count; ++index) {
         const auto &entry = input.entries[index];
@@ -17,7 +16,7 @@ double contains_dictionary(const Input &input, bool hits) {
     TreeDictionary<int, int> dictionary;
     fill(dictionary, input);
     const auto &queries = hits ? input.hits : input.misses;
-    std::size_t found = 0;
+    int found = 0;
     Timer timer;
     timer.start();
     for (int key : queries) {
@@ -28,7 +27,6 @@ double contains_dictionary(const Input &input, bool hits) {
     check(found == (hits ? query_count : 0), "TreeDictionary::ContainsKey");
     return time;
 }
-} // namespace
 
 double add_dictionary(const Input &input) {
     TreeDictionary<int, int> dictionary;
@@ -40,7 +38,7 @@ double add_dictionary(const Input &input) {
     }
     double time = timer.stop();
 
-    check(dictionary.GetCount() == static_cast<std::size_t>(input.count), "TreeDictionary::Add");
+    check(static_cast<int>(dictionary.GetCount()) == input.count, "TreeDictionary::Add");
     for (int index = 0; index < input.count; ++index) {
         const auto &entry = input.entries[index];
         check(dictionary.Get(entry.key) == entry.value, "TreeDictionary::Add");
@@ -78,7 +76,7 @@ double set_dictionary(const Input &input) {
     }
     double time = timer.stop();
 
-    check(dictionary.GetCount() == static_cast<std::size_t>(input.count), "TreeDictionary::Set");
+    check(static_cast<int>(dictionary.GetCount()) == input.count, "TreeDictionary::Set");
     for (int index = 0; index < input.count; ++index) {
         const auto &entry = input.updates[index];
         check(dictionary.Get(entry.key) == entry.value, "TreeDictionary::Set");
@@ -134,22 +132,22 @@ double upper_dictionary(const Input &input) {
 double count_dictionary(const Input &input) {
     TreeDictionary<int, int> dictionary;
     fill(dictionary, input);
-    std::size_t sum = 0;
+    int sum = 0;
     Timer timer;
     timer.start();
     for (int index = 0; index < query_count; ++index) {
         observe(dictionary);
-        sum += dictionary.GetCount();
+        sum += static_cast<int>(dictionary.GetCount());
     }
     double time = timer.stop();
 
-    check(sum == static_cast<std::size_t>(input.count) * query_count, "TreeDictionary::GetCount");
+    check(sum == input.count * query_count, "TreeDictionary::GetCount");
     return time;
 }
 
 double count_control(const Input &input) {
-    std::size_t count = static_cast<std::size_t>(input.count);
-    std::size_t sum = 0;
+    int count = input.count;
+    int sum = 0;
     Timer timer;
     timer.start();
     for (int index = 0; index < query_count; ++index) {
@@ -158,7 +156,7 @@ double count_control(const Input &input) {
     }
     double time = timer.stop();
 
-    check(sum == static_cast<std::size_t>(input.count) * query_count, "контрольный цикл");
+    check(sum == input.count * query_count, "контрольный цикл");
     return time;
 }
 
@@ -166,7 +164,7 @@ double capacity_dictionary(const Input &input) {
     TreeDictionary<int, int> dictionary;
     fill(dictionary, input);
     const IDictionary<int, int> &view = dictionary_interface(dictionary);
-    std::size_t capacity = 0;
+    decltype(view.GetCapacity()) capacity = 0;
     Timer timer;
     timer.start();
     for (int index = 0; index < query_count; ++index) {
@@ -174,6 +172,7 @@ double capacity_dictionary(const Input &input) {
     }
     double time = timer.stop();
 
-    check(capacity == std::numeric_limits<std::size_t>::max(), "TreeDictionary::GetCapacity");
+    check(capacity == std::numeric_limits<decltype(capacity)>::max(),
+          "TreeDictionary::GetCapacity");
     return time;
 }

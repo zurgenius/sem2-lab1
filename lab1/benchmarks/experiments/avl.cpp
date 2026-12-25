@@ -1,13 +1,11 @@
 #include "experiments.h"
 
-namespace {
 void fill(AVLTree<int> &tree, const Input &input) {
     for (int index = 0; index < input.count; ++index) {
         const auto &entry = input.entries[index];
         tree.insert(entry.key);
     }
 }
-} // namespace
 
 double map_tree(const Input &input) {
     AVLTree<int> tree;
@@ -22,7 +20,7 @@ double map_tree(const Input &input) {
         const auto &entry = input.entries[index];
         check(result.contains(entry.key + 1), "AVLTree::map");
     }
-    check(result.get_size() == static_cast<std::size_t>(input.count), "AVLTree::map");
+    check(static_cast<int>(result.get_size()) == input.count, "AVLTree::map");
     return time;
 }
 
@@ -39,7 +37,7 @@ double where_tree(const Input &input) {
         const auto &entry = input.entries[index];
         check(result.contains(entry.key) == matches(entry.key), "AVLTree::where");
     }
-    check(result.get_size() == (static_cast<std::size_t>(input.count) + 1) / 2, "AVLTree::where");
+    check(static_cast<int>(result.get_size()) == (input.count + 1) / 2, "AVLTree::where");
     return time;
 }
 
@@ -53,7 +51,7 @@ double reduce_tree(const Input &input) {
     std::int64_t sum = tree.reduce<std::int64_t>(add_key, 0);
     double time = timer.stop();
 
-    std::int64_t count = static_cast<std::size_t>(input.count);
+    std::int64_t count = input.count;
     check(sum == count * (count - 1), "AVLTree::reduce");
     return time;
 }

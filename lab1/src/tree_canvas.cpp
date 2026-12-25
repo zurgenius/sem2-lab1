@@ -6,14 +6,12 @@
 #include <iterator>
 #include <string>
 
-namespace {
 struct VisualNode {
     int key;
     int parent;
     int depth;
     int column;
 };
-} // namespace
 
 void draw_tree(const AVLTree<int> &tree, int selected_key) {
     const auto count = tree.get_size();

@@ -2,8 +2,8 @@
 
 #include <algorithm>
 #include <iterator>
+#include <stdexcept>
 
-namespace {
 const int repeats = 7;
 
 struct Samples {
@@ -11,7 +11,7 @@ struct Samples {
 };
 
 Measurement summarize(const std::string &operation, const std::string &model, int count,
-                      std::size_t operations, Samples &samples) {
+                      int operations, Samples &samples) {
     std::sort(std::begin(samples.time), std::end(samples.time));
     return {operation,
             model,
@@ -21,10 +21,12 @@ Measurement summarize(const std::string &operation, const std::string &model, in
             samples.time[0] / operations,
             samples.time[repeats - 1] / operations};
 }
-} // namespace
 
-void compare(Results &results, const std::string &operation, std::size_t operations,
+void compare(Results &results, const std::string &operation, int operations,
              const Experiment &dictionary, const Experiment &standard_map, const Input &input) {
+    if (operations <= 0 || operations > max_count) {
+        throw std::invalid_argument("Некорректное число операций в серии");
+    }
     Samples dictionary_samples;
     Samples map_samples;
     dictionary(input);
@@ -44,7 +46,10 @@ void compare(Results &results, const std::string &operation, std::size_t operati
 }
 
 void measure(Results &results, const std::string &operation, const std::string &model,
-             std::size_t operations, const Experiment &experiment, const Input &input) {
+             int operations, const Experiment &experiment, const Input &input) {
+    if (operations <= 0 || operations > max_count) {
+        throw std::invalid_argument("Некорректное число операций в серии");
+    }
     Samples samples;
     experiment(input);
     for (int run = 0; run < repeats; ++run) {

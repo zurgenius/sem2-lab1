@@ -9,7 +9,6 @@
 #include <string>
 #include <utility>
 
-namespace {
 struct TreePanel {
     std::unique_ptr<AVLTree<int>> tree = std::make_unique<AVLTree<int>>();
     std::unique_ptr<AVLTree<int>> result;
@@ -141,9 +140,7 @@ struct TreePanel {
         draw_view();
     }
 };
-} // namespace
 
-void draw_tree_panel() {
-    static TreePanel panel;
-    panel.draw();
-}
+TreePanel tree_panel;
+
+void draw_tree_panel() { tree_panel.draw(); }

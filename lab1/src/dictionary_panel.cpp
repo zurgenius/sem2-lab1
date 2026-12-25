@@ -11,7 +11,6 @@
 #include <string>
 #include <utility>
 
-namespace {
 struct DictionaryPanel {
     using Dictionary = IDictionary<int, std::string>;
     std::unique_ptr<Dictionary> dictionary = std::make_unique<TreeDictionary<int, std::string>>();
@@ -121,9 +120,6 @@ struct DictionaryPanel {
     }
 };
 
-} // namespace
+DictionaryPanel dictionary_panel;
 
-void draw_dictionary_panel() {
-    static DictionaryPanel panel;
-    panel.draw();
-}
+void draw_dictionary_panel() { dictionary_panel.draw(); }

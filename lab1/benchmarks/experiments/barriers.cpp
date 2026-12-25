@@ -6,7 +6,7 @@
 // Отдельная компиляция сохраняет вызовы внутри коротких замеров.
 void observe(const TreeDictionary<int, int> &) {}
 void observe(const std::map<int, int> &) {}
-void observe(const std::size_t &) {}
+void observe(const int &) {}
 
 const IDictionary<int, int> &dictionary_interface(const IDictionary<int, int> &dictionary) {
     return dictionary;

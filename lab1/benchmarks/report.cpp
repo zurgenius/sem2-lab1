@@ -6,7 +6,6 @@
 #include <locale>
 #include <stdexcept>
 
-namespace {
 const std::string results_marker = "<!-- RESULTS -->";
 const std::string charts_marker = "<!-- CHARTS -->";
 
@@ -29,7 +28,7 @@ std::string read_file(const std::string &path) {
     return content;
 }
 
-std::size_t marker_position(const std::string &page, const std::string &marker) {
+auto marker_position(const std::string &page, const std::string &marker) {
     const auto position = page.find(marker);
     if (position == std::string::npos ||
         page.find(marker, position + marker.size()) != std::string::npos) {
@@ -37,7 +36,6 @@ std::size_t marker_position(const std::string &page, const std::string &marker) 
     }
     return position;
 }
-} // namespace
 
 std::string load_report_template() {
     std::string page = read_file("benchmarks/report.html");
