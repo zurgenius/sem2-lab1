@@ -31,7 +31,13 @@ if(LAB1_BUILD_GUI)
     find_package(OpenGL REQUIRED)
     FetchContent_Declare(imgui URL https://github.com/ocornut/imgui/archive/refs/tags/v1.91.9b.tar.gz)
     FetchContent_MakeAvailable(imgui)
-    add_executable(labs_program main.cpp common/gui.cpp lab1/src/gui.cpp lab2/src/gui.cpp
+    add_executable(labs_program
+        main.cpp common/gui.cpp lab2/src/gui.cpp
+        lab1/src/gui.cpp
+        lab1/src/dictionary_panel.cpp
+        lab1/src/tree_panel.cpp
+        lab1/src/generation_form.cpp
+        lab1/src/tree_canvas.cpp
         ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
         ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp
         ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp
